@@ -6,53 +6,56 @@ struct WelcomeView: View {
     @State private var tappedGo = 0
 
     var body: some View {
-        ZStack {
-            Theme.teal.ignoresSafeArea()
+        VStack(spacing: 0) {
+            Text("Rascal")
+                .font(.rascal(24))
+                .padding(.top, 8)
 
-            Circle()
-                .fill(.white.opacity(0.14))
-                .frame(width: 520, height: 520)
-                .offset(y: -90)
-                .accessibilityHidden(true)
+            Spacer(minLength: 12)
 
-            VStack(spacing: 0) {
-                Text("Rascal")
-                    .font(.rascal(24))
-                    .padding(.top, 8)
+            Image("RascalMaster")
+                .resizable()
+                .scaledToFit()
+                .frame(maxHeight: 380)
+                .accessibilityLabel("Rascal the raccoon")
 
-                Spacer(minLength: 12)
+            Text("Hey. I'm Rascal.")
+                .font(.rascal(36))
+                .padding(.top, 16)
+                .accessibilityIdentifier("welcome.title")
 
-                Image("RascalMaster")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxHeight: 380)
-                    .accessibilityLabel("Rascal the raccoon")
+            Text("I plan cheap dinners that don't taste cheap. Let's pull off a heist.")
+                .font(.rascal(18, .semibold))
+                .multilineTextAlignment(.center)
+                .padding(.top, 10)
+                .padding(.horizontal, 8)
 
-                Text("Hey. I'm Rascal.")
-                    .font(.rascal(36))
-                    .padding(.top, 16)
-                    .accessibilityIdentifier("welcome.title")
+            Spacer(minLength: 24)
 
-                Text("I plan cheap dinners that don't taste cheap. Let's pull off a heist.")
-                    .font(.rascal(18, .semibold))
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 10)
-                    .padding(.horizontal, 8)
+            Button("Let's go") { tappedGo += 1 }
+                .buttonStyle(ChunkyButtonStyle(shade: Theme.tealShade))
+                .sensoryFeedback(.impact(weight: .medium), trigger: tappedGo)
+                .accessibilityIdentifier("welcome.go")
 
-                Spacer(minLength: 24)
-
-                Button("Let's go") { tappedGo += 1 }
-                    .buttonStyle(ChunkyButtonStyle(shade: Theme.tealShade))
-                    .sensoryFeedback(.impact(weight: .medium), trigger: tappedGo)
-                    .accessibilityIdentifier("welcome.go")
-
-                Text("Takes under a minute. No account needed.")
-                    .font(.rascal(15, .semibold))
-                    .padding(.top, 16)
+            Text("Takes under a minute. No account needed.")
+                .font(.rascal(15, .semibold))
+                .padding(.top, 16)
+        }
+        .foregroundStyle(Theme.ink)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Decor lives in the background so its size never widens the layout.
+        .background {
+            ZStack {
+                Theme.teal
+                Circle()
+                    .fill(.white.opacity(0.14))
+                    .frame(width: 520, height: 520)
+                    .offset(y: -90)
             }
-            .foregroundStyle(Theme.ink)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 12)
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
         }
     }
 }
