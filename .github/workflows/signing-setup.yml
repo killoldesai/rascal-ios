@@ -1,0 +1,28 @@
+name: Signing setup (run once)
+
+# Creates the App Store distribution certificate and provisioning profiles for
+# the app and widget, and stores them encrypted in the match repo.
+on:
+  workflow_dispatch:
+
+jobs:
+  certs:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      RASCAL_BUNDLE_ID: ${{ vars.RASCAL_BUNDLE_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+      MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - name: Create certificate and profiles
+        run: bundle exec fastlane certs

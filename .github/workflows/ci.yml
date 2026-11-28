@@ -1,0 +1,64 @@
+name: CI (build, test, screenshots)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      RASCAL_BUNDLE_ID: ${{ vars.RASCAL_BUNDLE_ID || 'com.example.rascal' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Pick a simulator
+        id: sim
+        run: echo "udid=$(python3 ci/pick-simulator.py)" >> "$GITHUB_OUTPUT"
+
+      - name: Build and run UI tests (saves screenshots)
+        env:
+          TEST_RUNNER_SCREENSHOT_DIR: ${{ github.workspace }}/screenshots
+        run: |
+          set +e
+          xcodebuild test \
+            -project Rascal.xcodeproj \
+            -scheme Rascal \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -resultBundlePath build/Tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            > build-log.txt 2>&1
+          status=$?
+          grep -E "error:|Test Case|\*\* " build-log.txt
+          exit $status
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/
+          if-no-files-found: warn
+
+      - name: Upload test results and log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            build/Tests.xcresult
+            build-log.txt
