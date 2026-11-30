@@ -31,6 +31,18 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["plan.reshuffle"].tap()
         XCTAssertTrue(app.staticTexts["plan.cost"].waitForExistence(timeout: 20))
         snap("04-plan-reshuffled")
+
+        app.buttons["plan.grocery"].tap()
+        XCTAssertTrue(app.staticTexts["grocery.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["grocery.total"].exists)
+        snap("05-grocery")
+
+        // tick the first item off
+        let firstCheck = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'grocery.check.'")).firstMatch
+        XCTAssertTrue(firstCheck.waitForExistence(timeout: 5))
+        firstCheck.tap()
+        XCTAssertTrue(app.staticTexts["1 of"].exists || app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '1 of'")).firstMatch.exists)
+        snap("06-grocery-checked")
     }
 
     @MainActor

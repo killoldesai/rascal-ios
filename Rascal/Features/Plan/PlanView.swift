@@ -5,6 +5,7 @@ import RascalPlanner
 struct PlanView: View {
     @Environment(PlanStore.self) private var store
     var onBack: () -> Void
+    var onGrocery: () -> Void
 
     private let days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
@@ -29,11 +30,16 @@ struct PlanView: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 12)
                 }
-                Button("Reshuffle the unlocked") { store.reshuffle() }
-                    .buttonStyle(ChunkyButtonStyle(shade: Theme.grapeShade))
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 12)
-                    .accessibilityIdentifier("plan.reshuffle")
+                VStack(spacing: 12) {
+                    Button("Grocery list", action: onGrocery)
+                        .buttonStyle(ChunkyButtonStyle(fill: Theme.mint, shade: Theme.mintShade))
+                        .accessibilityIdentifier("plan.grocery")
+                    Button("Reshuffle the unlocked") { store.reshuffle() }
+                        .buttonStyle(ChunkyButtonStyle(shade: Theme.grapeShade))
+                        .accessibilityIdentifier("plan.reshuffle")
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 12)
             } else if let err = store.loadError {
                 Text(err).padding(24)
             }
