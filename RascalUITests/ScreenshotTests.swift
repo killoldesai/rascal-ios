@@ -73,9 +73,9 @@ final class ScreenshotTests: XCTestCase {
         snap("10-plan-after-swap")
     }
 
-    /// A planned week, a lock and a ticked grocery item all come back after the app is closed and reopened.
+    /// The week and a lock come back after the app is closed and reopened. Named to run last: it leaves the app running.
     @MainActor
-    func testWeekSurvivesRelaunch() throws {
+    func testYourWeekSurvivesRelaunch() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-reset-state"]
         app.launch()
