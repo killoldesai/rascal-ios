@@ -43,7 +43,7 @@ jobs:
       - name: Fetch the full recipe library (required for TestFlight)
         env:
           BACKEND_READ_TOKEN: ${{ secrets.BACKEND_READ_TOKEN }}
-        run: ci/fetch-bundle.sh --require
+        run: bash ci/fetch-bundle.sh --require
 
       - name: Generate Xcode project
         run: |
