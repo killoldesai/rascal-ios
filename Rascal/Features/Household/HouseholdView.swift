@@ -4,7 +4,7 @@ import RascalPlanner
 /// Who's eating and what the week may cost. Feeds the planner directly.
 struct HouseholdView: View {
     @Environment(PlanStore.self) private var store
-    var onPlan: () -> Void
+    var onNext: () -> Void
 
     private let diets: [(id: String, label: String)] = [
         ("anything", "Anything"), ("vegetarian", "Vegetarian"), ("vegan", "Vegan"),
@@ -47,12 +47,9 @@ struct HouseholdView: View {
                     .pickerStyle(.segmented)
                 }
 
-                Button("Plan my week", action: {
-                    store.makePlan()
-                    onPlan()
-                })
-                .buttonStyle(ChunkyButtonStyle(shade: Theme.tealShade))
-                .accessibilityIdentifier("household.plan")
+                Button("Next", action: onNext)
+                    .buttonStyle(ChunkyButtonStyle(shade: Theme.tealShade))
+                    .accessibilityIdentifier("household.next")
                 .padding(.top, 4)
             }
             .padding(24)

@@ -14,7 +14,9 @@ struct PlanView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            if let plan = store.plan {
+            if let plan = store.plan, plan.meals.isEmpty {
+                emptyState(plan)
+            } else if let plan = store.plan {
                 ScrollView {
                     VStack(spacing: 12) {
                         summary(plan)
@@ -52,6 +54,25 @@ struct PlanView: View {
         .sheet(item: $swapTarget) { target in
             SwapSheet(index: target.id)
         }
+    }
+
+    /// Nothing fits the rules (a long allergy list plus a tiny kitchen, say): say so and offer a way out.
+    private func emptyState(_ plan: Plan) -> some View {
+        VStack(spacing: 16) {
+            Spacer()
+            Text("No dinners fit yet")
+                .font(.rascal(28))
+                .accessibilityIdentifier("plan.empty")
+            Text(plan.note.isEmpty ? "Try relaxing a food or adding a kitchen tool." : plan.note)
+                .font(.rascal(17, .semibold))
+                .multilineTextAlignment(.center)
+            Button("Change my answers", action: onBack)
+                .buttonStyle(ChunkyButtonStyle(shade: Theme.skyShade))
+                .accessibilityIdentifier("plan.change")
+            Spacer()
+        }
+        .padding(.horizontal, 28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var header: some View {
