@@ -57,12 +57,18 @@ struct RecipeView: View {
                 .accessibilityIdentifier("recipe.title")
             HStack(spacing: 8) {
                 chip("\(r.minutes) min")
-                chip("Serves \(r.servings)")
+                chip(servingsLabel(r))
                 chip("$\(String(format: "%.2f", meal.cost)) this week")
             }
             Text(r.cuisine)
                 .font(.rascal(15, .semibold))
         }
+    }
+
+    /// "Dinner for 2 + lunch" when the plan cooks extra for leftovers, otherwise "Serves N".
+    private func servingsLabel(_ r: RenderedRecipe) -> String {
+        let dinnerFor = Int(store.household.portions.rounded(.up))
+        return r.servings > dinnerFor ? "Dinner for \(dinnerFor) + lunch" : "Serves \(r.servings)"
     }
 
     private func chip(_ text: String) -> some View {

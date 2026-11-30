@@ -43,6 +43,48 @@ enum Scale {
         (2.0 / 3.0, "⅔"), (3.0 / 4.0, "¾"), (1.0, ""),
     ]
 
+    /// Counted things read as whole items: "2 garlic cloves", "1½ lemons", never "2¼ garlic".
+    static let wholeOnly: Set<String> = [
+        "garlic", "egg", "green_onion", "jalapeno", "vegetable_bouillon", "chicken_bouillon",
+        "flour_tortilla", "corn_tortilla", "burger_bun", "bread_loaf",
+    ]
+    static let countNoun: [String: (one: String, many: String)] = [
+        "garlic": ("garlic clove", "garlic cloves"), "egg": ("egg", "eggs"),
+        "green_onion": ("green onion", "green onions"), "jalapeno": ("jalapeño", "jalapeños"),
+        "bell_pepper": ("bell pepper", "bell peppers"), "cucumber": ("cucumber", "cucumbers"),
+        "lemon": ("lemon", "lemons"), "lime": ("lime", "limes"), "avocado": ("avocado", "avocados"),
+        "romaine": ("romaine heart", "romaine hearts"),
+        "vegetable_bouillon": ("vegetable bouillon cube", "vegetable bouillon cubes"),
+        "chicken_bouillon": ("chicken bouillon cube", "chicken bouillon cubes"),
+        "flour_tortilla": ("flour tortilla", "flour tortillas"), "corn_tortilla": ("corn tortilla", "corn tortillas"),
+        "burger_bun": ("hamburger bun", "hamburger buns"),
+        "bread_loaf": ("slice of sandwich bread", "slices of sandwich bread"),
+    ]
+
+    /// Whole items, or halves where half an item makes sense. Ties go down.
+    static func niceCount(_ x: Double, wholeOnly: Bool) -> Double {
+        if wholeOnly { return Double(max(1, Int((x + 0.5).rounded(.down)))) }
+        let lo = (x * 2).rounded(.down) / 2
+        let v = (x - lo) <= (lo + 0.5 - x) ? lo : lo + 0.5
+        return max(0.5, v)
+    }
+
+    static func withGlyph(_ v: Double) -> String {
+        let whole = Int(v)
+        let frac = v - Double(whole)
+        let glyph = frac == 0.25 ? "¼" : (frac == 0.5 ? "½" : (frac == 0.75 ? "¾" : ""))
+        return (whole != 0 ? String(whole) : "") + glyph
+    }
+
+    /// "1½ tbsp olive oil", "2 garlic cloves": a quantity with its ingredient, the way a cook says it.
+    static func describe(_ iid: String, _ qty: Double, _ unit: String, _ name: String) -> String {
+        if unit == "each", let noun = countNoun[iid] {
+            let v = niceCount(qty, wholeOnly: wholeOnly.contains(iid))
+            return "\(withGlyph(v)) \(v <= 1 ? noun.one : noun.many)"
+        }
+        return "\(formatQty(qty, unit)) \(name.lowercased())"
+    }
+
     static func niceNumber(_ x: Double, _ unit: String) -> String {
         if fractionUnits.contains(unit) {
             var whole = Int(x)
@@ -59,10 +101,11 @@ enum Scale {
             let rounded = Int((x / step).rounded(.toNearestOrEven) * step)
             return String(max(Int(step), rounded))
         }
-        if unit == "kg" || unit == "l" || unit == "lb" || unit == "oz" {
-            let v = (unit == "lb" || unit == "oz") ? (x * 4).rounded(.toNearestOrEven) / 4 : pyRound(x, 1)
-            return String(format: "%g", v)
+        if unit == "lb" || (unit == "oz" && x < 2) {
+            return withGlyph(max(0.25, (x * 4).rounded(.toNearestOrEven) / 4))      // 1¼ lb, ½ lb
         }
+        if unit == "oz" { return String(Int((x + 0.5).rounded(.down))) }              // 9 oz
+        if unit == "kg" || unit == "l" { return String(format: "%g", pyRound(x, 1)) }
         return String(format: "%g", x)
     }
 
@@ -75,7 +118,7 @@ enum Scale {
     }
 
     static func ingredientLine(_ line: RecipeLine, servingsFactor k: Double, name: String) -> String {
-        var text = "\(formatQty(line.qty * k, line.unit)) \(name.lowercased())"
+        var text = describe(line.ingredientId, line.qty * k, line.unit, name)
         if let prep = line.prep, !prep.isEmpty { text += ", \(prep)" }
         if line.optional { text += " (optional)" }
         return text
@@ -91,8 +134,8 @@ enum Scale {
             guard let close = after.range(of: "}}") else { out += rest[open.lowerBound...]; rest = ""; break }
             let id = String(after[after.startIndex..<close.lowerBound])
             if let (qty, unit) = quantities[id] {
-                let name = (names[id] ?? id.replacingOccurrences(of: "_", with: " ")).lowercased()
-                out += "\(formatQty(qty, unit)) \(name)"
+                let name = names[id] ?? id.replacingOccurrences(of: "_", with: " ")
+                out += describe(id, qty, unit, name)
             } else {
                 out += "{{q:\(id)}}"
             }
