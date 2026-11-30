@@ -52,6 +52,18 @@ final class ScreenshotTests: XCTestCase {
         snap("07-recipe")
         app.swipeUp()
         snap("08-recipe-steps")
+
+        // back to the plan, swap the second dinner
+        app.buttons["recipe.back"].tap()
+        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 10))
+        app.buttons["plan.swap.1"].tap()
+        XCTAssertTrue(app.staticTexts["swap.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["swap.option.0"].waitForExistence(timeout: 10))
+        snap("09-swap")
+        app.buttons["swap.option.0"].tap()
+        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["plan.cost"].waitForExistence(timeout: 10))
+        snap("10-plan-after-swap")
     }
 
     @MainActor

@@ -7,6 +7,7 @@ struct PlanView: View {
     var onBack: () -> Void
     var onGrocery: () -> Void
     var onOpen: (Int) -> Void
+    @State private var swapTarget: SwapTarget?
 
     private let days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
@@ -48,6 +49,9 @@ struct PlanView: View {
         .foregroundStyle(Theme.ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.sky.ignoresSafeArea())
+        .sheet(item: $swapTarget) { target in
+            SwapSheet(index: target.id)
+        }
     }
 
     private var header: some View {
@@ -103,6 +107,13 @@ struct PlanView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("plan.open.\(index)")
+            Button { swapTarget = SwapTarget(id: index) } label: {
+                Image(systemName: "arrow.left.arrow.right")
+                    .font(.system(size: 17, weight: .bold))
+                    .frame(width: 40, height: 44)
+            }
+            .accessibilityLabel("Swap \(meal.title)")
+            .accessibilityIdentifier("plan.swap.\(index)")
             Button { store.toggleLock(index) } label: {
                 Image(systemName: meal.locked ? "lock.fill" : "lock.open")
                     .font(.system(size: 18, weight: .bold))

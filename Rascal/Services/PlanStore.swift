@@ -76,6 +76,33 @@ final class PlanStore {
         plan = p
     }
 
+    // MARK: Swap
+
+    /// Replacements for one dinner, best first, with what each does to the week.
+    func swapOptions(_ index: Int, k: Int = 5) -> [SwapOption] {
+        guard let library, let p = plan, p.meals.indices.contains(index) else { return [] }
+        return Planner.swapOptions(library, household, meals: p.meals, index: index, k: k)
+    }
+
+    /// Replace one dinner and price the week again. The new dinner keeps the old one's day and stays locked.
+    func applySwap(_ index: Int, _ option: SwapOption) {
+        guard let library, let current = plan, current.meals.indices.contains(index) else { return }
+        var ids = current.meals.map { $0.recipeId }
+        ids[index] = option.recipeId
+        var p = Planner.planWeek(library, household, seed: 0, locked: ids)
+        if let from = p.meals.firstIndex(where: { $0.recipeId == option.recipeId }), from != index,
+           p.meals.indices.contains(index) {
+            let moved = p.meals.remove(at: from)
+            p.meals.insert(moved, at: index)
+        }
+        for i in p.meals.indices {
+            let id = p.meals[i].recipeId
+            p.meals[i].locked = id == option.recipeId ? true : (current.meals.first { $0.recipeId == id }?.locked ?? false)
+        }
+        bought = []
+        plan = p
+    }
+
     func toggleLock(_ index: Int) {
         guard var p = plan, p.meals.indices.contains(index) else { return }
         p.meals[index].locked.toggle()
