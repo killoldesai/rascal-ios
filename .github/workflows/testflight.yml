@@ -40,6 +40,11 @@ jobs:
           ruby-version: "3.3"
           bundler-cache: true
 
+      - name: Fetch the full recipe library (required for TestFlight)
+        env:
+          BACKEND_READ_TOKEN: ${{ secrets.BACKEND_READ_TOKEN }}
+        run: ci/fetch-bundle.sh --require
+
       - name: Generate Xcode project
         run: |
           xcodebuild -version

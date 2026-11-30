@@ -23,6 +23,11 @@ jobs:
           xcodebuild -version
           brew install xcodegen
 
+      - name: Fetch the full recipe library (sample data if no token)
+        env:
+          BACKEND_READ_TOKEN: ${{ secrets.BACKEND_READ_TOKEN }}
+        run: ci/fetch-bundle.sh
+
       - name: Generate Xcode project
         run: xcodegen generate
 
