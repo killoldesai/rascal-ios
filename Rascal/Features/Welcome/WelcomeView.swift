@@ -3,6 +3,7 @@ import SwiftUI
 /// Screen 01 from the design canvas: the first thing a new user sees.
 /// Phase 0 uses the still cut-out; the waving HEVC-alpha clip replaces it later.
 struct WelcomeView: View {
+    var onGo: () -> Void = {}
     @State private var tappedGo = 0
 
     var body: some View {
@@ -32,7 +33,7 @@ struct WelcomeView: View {
 
             Spacer(minLength: 24)
 
-            Button("Let's go") { tappedGo += 1 }
+            Button("Let's go") { tappedGo += 1; onGo() }
                 .buttonStyle(ChunkyButtonStyle(shade: Theme.tealShade))
                 .sensoryFeedback(.impact(weight: .medium), trigger: tappedGo)
                 .accessibilityIdentifier("welcome.go")

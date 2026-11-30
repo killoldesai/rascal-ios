@@ -1,0 +1,54 @@
+import Foundation
+import Observation
+import RascalPlanner
+
+/// Holds the household's answers and the current week. All planning is on-device and offline.
+@Observable
+final class PlanStore {
+    var household = Household()
+    var plan: Plan?
+    var loadError: String?
+    private var library: Library?
+    private var shuffleCount: UInt64 = 0
+
+    init() {
+        household.adults = 2
+        household.kids = 0
+        household.budget = 70
+        household.dinners = 5
+        load()
+    }
+
+    private func load() {
+        do {
+            guard let url = Bundle.main.url(forResource: "plan-bundle", withExtension: "json") else {
+                loadError = "Recipe data is missing from the app."
+                return
+            }
+            library = Library(bundle: try DataBundle.decode(try Data(contentsOf: url)))
+        } catch {
+            loadError = "Couldn't read the recipe data: \(error.localizedDescription)"
+        }
+    }
+
+    var recipeCount: Int { library?.count ?? 0 }
+
+    func makePlan() {
+        guard let library else { return }
+        shuffleCount = 0
+        plan = Planner.planWeek(library, household, seed: 0)
+    }
+
+    /// New week; anything the user locked stays.
+    func reshuffle() {
+        guard let library, let current = plan else { return }
+        shuffleCount += 1
+        plan = Planner.reshuffle(library, household, meals: current.meals, seed: shuffleCount)
+    }
+
+    func toggleLock(_ index: Int) {
+        guard var p = plan, p.meals.indices.contains(index) else { return }
+        p.meals[index].locked.toggle()
+        plan = p
+    }
+}

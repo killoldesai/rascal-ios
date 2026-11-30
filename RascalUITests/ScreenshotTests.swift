@@ -1,6 +1,6 @@
 import XCTest
 
-/// Launches the app in the Simulator and saves a PNG of each screen.
+/// Launches the app in the Simulator, walks the first flow and saves a PNG of each screen.
 /// CI passes TEST_RUNNER_SCREENSHOT_DIR, which reaches this process as
 /// SCREENSHOT_DIR; the workflow uploads that folder as a build artifact.
 final class ScreenshotTests: XCTestCase {
@@ -9,13 +9,28 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor
-    func testWelcome() throws {
+    func testWelcomeToPlan() throws {
         let app = XCUIApplication()
         app.launch()
 
         XCTAssertTrue(app.staticTexts["welcome.title"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["welcome.go"].exists)
         snap("01-welcome")
+
+        app.buttons["welcome.go"].tap()
+        XCTAssertTrue(app.staticTexts["household.title"].waitForExistence(timeout: 10))
+        snap("02-household")
+
+        app.buttons["household.plan"].tap()
+        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["plan.cost"].exists)
+        XCTAssertTrue(app.otherElements["plan.meal.0"].waitForExistence(timeout: 5)
+                      || app.staticTexts["plan.meal.0"].exists)
+        snap("03-plan")
+
+        app.buttons["plan.reshuffle"].tap()
+        XCTAssertTrue(app.staticTexts["plan.cost"].waitForExistence(timeout: 20))
+        snap("04-plan-reshuffled")
     }
 
     @MainActor
