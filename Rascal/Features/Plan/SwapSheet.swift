@@ -86,7 +86,7 @@ struct SwapSheet: View {
                     .font(.rascal(13, .semibold))
                     .foregroundStyle(Theme.inkSoft)
                 if !o.sharesWith.isEmpty {
-                    Text("Shares groceries with \(o.sharesWith.joined(separator: ", "))")
+                    Text("Shares groceries with \(o.sharesWith.count) other \(o.sharesWith.count == 1 ? "dinner" : "dinners")")
                         .font(.rascal(13, .semibold))
                         .foregroundStyle(Theme.inkSoft)
                         .multilineTextAlignment(.leading)

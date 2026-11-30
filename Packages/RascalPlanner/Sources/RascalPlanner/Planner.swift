@@ -250,7 +250,16 @@ public enum Planner {
                 sharesWith: shared.sorted())))
         }
         ranked.sort { $0.score != $1.score ? $0.score < $1.score : $0.order < $1.order }   // stable
-        return ranked.prefix(k).map { $0.option }
+        var out: [SwapOption] = []
+        var seen = Set<String>()
+        for r in ranked {                                  // one option per dish: its best version
+            let family = lib.byId[r.option.recipeId]!.family
+            if seen.contains(family) { continue }
+            seen.insert(family)
+            out.append(r.option)
+            if out.count == k { break }
+        }
+        return out
     }
 
     /// New week: locked meals stay, everything else is replaced by something different.
