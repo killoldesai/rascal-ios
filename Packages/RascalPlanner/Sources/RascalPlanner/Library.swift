@@ -71,6 +71,7 @@ public final class Library {
     public let byId: [String: PlanRecipe]
     public let catalog: [String: Ingredient]
     public let prices: PriceBook
+    public let details: [String: RecipeDetail]
 
     public init(bundle: DataBundle) {
         recipes = bundle.recipes.map(PlanRecipe.init)
@@ -81,6 +82,9 @@ public final class Library {
         for i in bundle.catalog { c[i.id] = i }
         catalog = c
         prices = PriceBook(rows: bundle.prices)
+        var dd: [String: RecipeDetail] = [:]
+        for d in bundle.details ?? [] { dd[d.id] = d }
+        details = dd
     }
 
     public var count: Int { recipes.count }

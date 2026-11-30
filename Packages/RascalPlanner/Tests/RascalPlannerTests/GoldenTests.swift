@@ -79,10 +79,23 @@ struct ShuffleCase: Decodable {
     let expected: ExpectedPlan
 }
 
+struct RenderCase: Decodable {
+    let servings: Int
+    let ingredients: [String]
+    let steps: [String]
+}
+
+struct RenderRecipe: Decodable {
+    let id: String
+    let baseServings: Int
+    let cases: [RenderCase]
+}
+
 struct Golden: Decodable {
     let plans: [PlanCase]
     let swaps: [SwapCase]
     let reshuffles: [ShuffleCase]
+    let renders: [RenderRecipe]
 }
 
 final class GoldenTests: XCTestCase {
@@ -204,5 +217,31 @@ final class GoldenTests: XCTestCase {
         }
         if !problems.isEmpty { print("RESHUFFLE DIFFS:\n" + problems.prefix(30).joined(separator: "\n")) }
         XCTAssertTrue(problems.isEmpty, "\(problems.count) reshuffle differences; first: \(problems.first ?? "")")
+    }
+
+    func testRecipeTextMatchesPython() throws {
+        let lib = try Self.loadLibrary()
+        let golden = try Self.loadGolden()
+        XCTAssertGreaterThan(golden.renders.count, 0)
+        var problems: [String] = []
+        for r in golden.renders {
+            for c in r.cases {
+                guard let got = lib.rendered(recipeId: r.id, servings: c.servings) else {
+                    problems.append("\(r.id): no details"); continue
+                }
+                if got.ingredients != c.ingredients {
+                    let pairs = zip(got.ingredients, c.ingredients).filter { $0 != $1 }.prefix(2)
+                    problems.append("\(r.id) x\(c.servings): ingredients differ \(pairs.map { "swift='\($0)' python='\($1)'" })")
+                }
+                if got.steps.map({ $0.text }) != c.steps {
+                    let pairs = zip(got.steps.map { $0.text }, c.steps).filter { $0 != $1 }.prefix(1)
+                    problems.append("\(r.id) x\(c.servings): steps differ \(pairs.map { "swift='\($0)' python='\($1)'" })")
+                }
+            }
+        }
+        if !problems.isEmpty { print("RENDER DIFFS (\(problems.count)):
+" + problems.prefix(20).joined(separator: "
+")) }
+        XCTAssertTrue(problems.isEmpty, "\(problems.count) text differences; first: \(problems.first ?? "")")
     }
 }

@@ -60,6 +60,7 @@ public struct DataBundle: Codable {
     public let catalog: [Ingredient]
     public let prices: [PriceRow]
     public let recipes: [RecipeRecord]
+    public let details: [RecipeDetail]?
 
     public static func decode(_ data: Data) throws -> DataBundle {
         let d = JSONDecoder()
