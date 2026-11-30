@@ -1,0 +1,26 @@
+name: Planner (Swift port vs Python golden tests)
+
+on:
+  push:
+    paths:
+      - "Packages/RascalPlanner/**"
+      - ".github/workflows/planner.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift version
+        run: swift --version
+      - name: Test the planner package
+        working-directory: Packages/RascalPlanner
+        run: swift test 2>&1 | tee ../../planner-test.log
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: planner-test-log
+          path: planner-test.log
