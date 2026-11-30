@@ -239,9 +239,9 @@ final class GoldenTests: XCTestCase {
                 }
             }
         }
-        if !problems.isEmpty { print("RENDER DIFFS (\(problems.count)):
-" + problems.prefix(20).joined(separator: "
-")) }
+        if !problems.isEmpty {
+            print("RENDER DIFFS (\(problems.count)):\n" + problems.prefix(20).joined(separator: "\n"))
+        }
         XCTAssertTrue(problems.isEmpty, "\(problems.count) text differences; first: \(problems.first ?? "")")
     }
 }
