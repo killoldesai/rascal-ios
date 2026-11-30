@@ -112,6 +112,7 @@ struct PlanView: View {
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white))
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("plan.meal.\(index)")
     }
 }
