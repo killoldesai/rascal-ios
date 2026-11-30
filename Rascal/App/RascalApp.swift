@@ -6,7 +6,7 @@ struct RascalApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            RootView(initial: store.plan == nil ? .welcome : .plan)
                 .environment(store)
         }
     }
@@ -15,7 +15,12 @@ struct RascalApp: App {
 /// Welcome -> who's eating -> rules (allergies, kitchen) -> this week's plan.
 struct RootView: View {
     enum Step: Equatable { case welcome, household, rules, plan, grocery, recipe(Int) }
-    @State private var step: Step = .welcome
+    @State private var step: Step
+
+    /// A saved week opens straight on the plan; first launch starts at the welcome screen.
+    init(initial: Step = .welcome) {
+        _step = State(initialValue: initial)
+    }
 
     var body: some View {
         switch step {

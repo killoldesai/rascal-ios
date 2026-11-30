@@ -2,14 +2,32 @@ import Foundation
 import Observation
 import RascalPlanner
 
+/// Everything worth keeping between launches. Plans are stored as recipe ids and rebuilt on launch,
+/// so a new recipe bundle can never leave a saved week that doesn't match the data.
+private struct SavedState: Codable {
+    var version = 1
+    var household: Household
+    var mealIds: [String]
+    var locked: [Bool]
+    var bought: [String]
+    var shuffleCount: UInt64
+}
+
 /// Holds the household's answers and the current week. All planning is on-device and offline.
 @Observable
 final class PlanStore {
     var household = Household()
     var plan: Plan?
     var loadError: String?
+    /// Ingredient ids ticked off while shopping.
+    var bought: Set<String> = []
     private var library: Library?
     private var shuffleCount: UInt64 = 0
+
+    private static var stateURL: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return dir.appendingPathComponent("rascal-state.json")
+    }
 
     init() {
         household.adults = 2
@@ -17,6 +35,11 @@ final class PlanStore {
         household.budget = 70
         household.dinners = 5
         load()
+        if ProcessInfo.processInfo.arguments.contains("-reset-state") {
+            try? FileManager.default.removeItem(at: Self.stateURL)      // UI tests start from a clean slate
+        } else {
+            restore()
+        }
     }
 
     private func load() {
@@ -38,12 +61,60 @@ final class PlanStore {
         library?.rendered(recipeId: meal.recipeId, servings: meal.servings)
     }
 
+    // MARK: Saving
+
+    func save() {
+        guard let plan else { return }
+        let state = SavedState(household: household, mealIds: plan.meals.map { $0.recipeId },
+                               locked: plan.meals.map { $0.locked }, bought: bought.sorted(),
+                               shuffleCount: shuffleCount)
+        do {
+            let data = try JSONEncoder().encode(state)
+            let url = Self.stateURL
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url, options: .atomic)
+        } catch {
+            // Saving is a convenience; never interrupt planning because the disk said no.
+        }
+    }
+
+    private func restore() {
+        guard library != nil,
+              let data = try? Data(contentsOf: Self.stateURL),
+              let state = try? JSONDecoder().decode(SavedState.self, from: data),
+              state.version == 1, !state.mealIds.isEmpty else { return }
+        household = state.household
+        shuffleCount = state.shuffleCount
+        var flags: [String: Bool] = [:]
+        for (id, locked) in zip(state.mealIds, state.locked) { flags[id] = locked }
+        if let rebuilt = rebuild(ids: state.mealIds, locks: flags) {
+            plan = rebuilt
+            bought = Set(state.bought)
+        }
+    }
+
+    // MARK: Planning
+
+    /// The same dinners in the same order, priced again (after a pantry or swap change, or on launch).
+    private func rebuild(ids: [String], locks: [String: Bool]) -> Plan? {
+        guard let library else { return nil }
+        var p = Planner.planWeek(library, household, seed: 0, locked: ids)
+        guard !p.meals.isEmpty else { return nil }
+        var ordered: [PlanMeal] = []
+        for id in ids { if let m = p.meals.first(where: { $0.recipeId == id }) { ordered.append(m) } }
+        ordered += p.meals.filter { m in !ids.contains(m.recipeId) }        // anything the planner added
+        p.meals = ordered
+        for i in p.meals.indices { p.meals[i].locked = locks[p.meals[i].recipeId] ?? false }
+        return p
+    }
+
     func makePlan() {
         guard let library else { return }
         shuffleCount = 0
         bought = []
         household.pantry = []
         plan = Planner.planWeek(library, household, seed: 0)
+        save()
     }
 
     /// New week; anything the user locked stays.
@@ -52,28 +123,24 @@ final class PlanStore {
         shuffleCount += 1
         bought = []
         plan = Planner.reshuffle(library, household, meals: current.meals, seed: shuffleCount)
+        save()
     }
 
     // MARK: Grocery list
 
-    /// Ingredient ids ticked off while shopping.
-    var bought: Set<String> = []
-
     func toggleBought(_ id: String) {
         if bought.contains(id) { bought.remove(id) } else { bought.insert(id) }
+        save()
     }
 
     /// "I already have this": the same dinners, priced again without it.
     func haveAtHome(_ ingredientId: String) {
-        guard let library, let current = plan else { return }
+        guard let current = plan else { return }
         household.pantry.insert(ingredientId)
-        var p = Planner.planWeek(library, household, seed: 0, locked: current.meals.map { $0.recipeId })
-        for i in p.meals.indices {
-            if let old = current.meals.first(where: { $0.recipeId == p.meals[i].recipeId }) {
-                p.meals[i].locked = old.locked
-            }
-        }
-        plan = p
+        var flags: [String: Bool] = [:]
+        for m in current.meals { flags[m.recipeId] = m.locked }
+        if let p = rebuild(ids: current.meals.map { $0.recipeId }, locks: flags) { plan = p }
+        save()
     }
 
     // MARK: Swap
@@ -86,26 +153,23 @@ final class PlanStore {
 
     /// Replace one dinner and price the week again. The new dinner keeps the old one's day and stays locked.
     func applySwap(_ index: Int, _ option: SwapOption) {
-        guard let library, let current = plan, current.meals.indices.contains(index) else { return }
+        guard let current = plan, current.meals.indices.contains(index) else { return }
         var ids = current.meals.map { $0.recipeId }
         ids[index] = option.recipeId
-        var p = Planner.planWeek(library, household, seed: 0, locked: ids)
-        if let from = p.meals.firstIndex(where: { $0.recipeId == option.recipeId }), from != index,
-           p.meals.indices.contains(index) {
-            let moved = p.meals.remove(at: from)
-            p.meals.insert(moved, at: index)
+        var flags: [String: Bool] = [:]
+        for m in current.meals { flags[m.recipeId] = m.locked }
+        flags[option.recipeId] = true
+        if let p = rebuild(ids: ids, locks: flags) {
+            bought = []
+            plan = p
+            save()
         }
-        for i in p.meals.indices {
-            let id = p.meals[i].recipeId
-            p.meals[i].locked = id == option.recipeId ? true : (current.meals.first { $0.recipeId == id }?.locked ?? false)
-        }
-        bought = []
-        plan = p
     }
 
     func toggleLock(_ index: Int) {
         guard var p = plan, p.meals.indices.contains(index) else { return }
         p.meals[index].locked.toggle()
         plan = p
+        save()
     }
 }

@@ -11,6 +11,7 @@ final class ScreenshotTests: XCTestCase {
     @MainActor
     func testWelcomeToPlan() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["-reset-state"]
         app.launch()
 
         XCTAssertTrue(app.staticTexts["welcome.title"].waitForExistence(timeout: 15))
@@ -70,6 +71,34 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["plan.cost"].waitForExistence(timeout: 10))
         snap("10-plan-after-swap")
+    }
+
+    /// A planned week, a lock and a ticked grocery item all come back after the app is closed and reopened.
+    @MainActor
+    func testWeekSurvivesRelaunch() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset-state"]
+        app.launch()
+        XCTAssertTrue(app.buttons["welcome.go"].waitForExistence(timeout: 15))
+        app.buttons["welcome.go"].tap()
+        app.buttons["household.next"].tap()
+        XCTAssertTrue(app.buttons["rules.plan"].waitForExistence(timeout: 10))
+        app.buttons["rules.plan"].tap()
+        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
+
+        let firstTitle = app.buttons["plan.open.0"].label
+        let lock = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lock '")).firstMatch
+        XCTAssertTrue(lock.waitForExistence(timeout: 5))
+        lock.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Unlock '")).firstMatch.waitForExistence(timeout: 5))
+
+        app.terminate()
+        let again = XCUIApplication()                       // no reset flag: the saved week should load
+        again.launch()
+        XCTAssertTrue(again.staticTexts["plan.title"].waitForExistence(timeout: 20),
+                      "reopening should land on the saved plan, not the welcome screen")
+        XCTAssertEqual(again.buttons["plan.open.0"].label, firstTitle)
+        XCTAssertTrue(again.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Unlock '")).firstMatch.exists)
     }
 
     @MainActor
