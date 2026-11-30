@@ -46,7 +46,7 @@ final class PlanStore {
         guard let library, let current = plan else { return }
         shuffleCount += 1
         bought = []
-        plan =Planner.reshuffle(library, household, meals: current.meals, seed: shuffleCount)
+        plan = Planner.reshuffle(library, household, meals: current.meals, seed: shuffleCount)
     }
 
     // MARK: Grocery list
