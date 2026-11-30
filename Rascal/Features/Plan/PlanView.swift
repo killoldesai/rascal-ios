@@ -6,6 +6,7 @@ struct PlanView: View {
     @Environment(PlanStore.self) private var store
     var onBack: () -> Void
     var onGrocery: () -> Void
+    var onOpen: (Int) -> Void
 
     private let days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
@@ -88,13 +89,20 @@ struct PlanView: View {
                 .font(.rascal(15, .heavy))
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(Theme.sunshine))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(meal.title).font(.rascal(17)).lineLimit(2)
-                Text("\(meal.cuisine) · \(meal.minutes) min · $\(String(format: "%.2f", meal.cost))")
-                    .font(.rascal(13, .semibold))
-                    .foregroundStyle(Theme.inkSoft)
+            Button { onOpen(index) } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(meal.title).font(.rascal(17)).lineLimit(2).multilineTextAlignment(.leading)
+                        Text("\(meal.cuisine) · \(meal.minutes) min · $\(String(format: "%.2f", meal.cost))")
+                            .font(.rascal(13, .semibold))
+                            .foregroundStyle(Theme.inkSoft)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
             }
-            Spacer()
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("plan.open.\(index)")
             Button { store.toggleLock(index) } label: {
                 Image(systemName: meal.locked ? "lock.fill" : "lock.open")
                     .font(.system(size: 18, weight: .bold))

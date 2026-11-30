@@ -14,7 +14,7 @@ struct RascalApp: App {
 
 /// Welcome -> household questions -> this week's plan.
 struct RootView: View {
-    enum Step { case welcome, household, plan, grocery }
+    enum Step: Equatable { case welcome, household, plan, grocery, recipe(Int) }
     @State private var step: Step = .welcome
 
     var body: some View {
@@ -24,9 +24,11 @@ struct RootView: View {
         case .household:
             HouseholdView { step = .plan }
         case .plan:
-            PlanView(onBack: { step = .household }, onGrocery: { step = .grocery })
+            PlanView(onBack: { step = .household }, onGrocery: { step = .grocery }, onOpen: { step = .recipe($0) })
         case .grocery:
             GroceryView { step = .plan }
+        case .recipe(let index):
+            RecipeView(index: index) { step = .plan }
         }
     }
 }

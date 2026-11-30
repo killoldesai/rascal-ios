@@ -33,6 +33,11 @@ final class PlanStore {
 
     var recipeCount: Int { library?.count ?? 0 }
 
+    /// A planned meal's recipe, scaled to the servings the plan cooks.
+    func rendered(_ meal: PlanMeal) -> RenderedRecipe? {
+        library?.rendered(recipeId: meal.recipeId, servings: meal.servings)
+    }
+
     func makePlan() {
         guard let library else { return }
         shuffleCount = 0

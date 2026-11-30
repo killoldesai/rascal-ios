@@ -43,6 +43,15 @@ final class ScreenshotTests: XCTestCase {
         firstCheck.tap()
         XCTAssertTrue(app.staticTexts["1 of"].exists || app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '1 of'")).firstMatch.exists)
         snap("06-grocery-checked")
+
+        // back to the plan, open the first dinner
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 10))
+        app.buttons["plan.open.0"].tap()
+        XCTAssertTrue(app.staticTexts["recipe.title"].waitForExistence(timeout: 10))
+        snap("07-recipe")
+        app.swipeUp()
+        snap("08-recipe-steps")
     }
 
     @MainActor
