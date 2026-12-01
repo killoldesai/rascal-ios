@@ -164,7 +164,9 @@ struct CancelHelpView: View {
                     .font(.rascal(28))
                     .accessibilityIdentifier("cancel.title")
                 Spacer()
-                Button("Close") { dismiss() }.font(.rascal(17, .heavy))
+                Button("Close") { dismiss() }
+                    .font(.rascal(17, .heavy))
+                    .accessibilityIdentifier("cancel.close")
             }
             Text("You can cancel any time. Cancel at least a day before your trial ends and you won't be charged.")
                 .font(.rascal(16, .semibold))

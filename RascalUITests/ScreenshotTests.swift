@@ -99,7 +99,7 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["paywall.howtocancel"].tap()
         XCTAssertTrue(app.staticTexts["cancel.title"].waitForExistence(timeout: 10))
         snap("12-how-to-cancel")
-        app.swipeDown()                                        // close the cancel sheet
+        app.buttons["cancel.close"].tap()                      // close the cancel sheet
         XCTAssertTrue(app.buttons["paywall.later"].waitForExistence(timeout: 10))
         app.buttons["paywall.later"].tap()
         XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 10))
