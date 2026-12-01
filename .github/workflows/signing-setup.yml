@@ -26,5 +26,7 @@ jobs:
           bundler-cache: true
       - name: Check the App Store Connect key format (prints no secret)
         run: python3 ci/check-asc-key.py
+      - name: Check the certificates repo access (prints no secret)
+        run: python3 ci/check-match-auth.py
       - name: Create certificate and profiles
         run: bundle exec fastlane certs
