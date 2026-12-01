@@ -15,6 +15,10 @@ if url.strip() != expected:
     print("  has leading/trailing spaces:", url != url.strip())
     print("  length:", len(url), "expected:", len(expected))
 
+print("MATCH_GIT_BASIC_AUTHORIZATION length:", len(auth_b64), "| length % 4:", len(auth_b64) % 4,
+      "| has whitespace:", any(c.isspace() for c in auth_b64), "| ends with '=':", auth_b64.rstrip().endswith("="))
+auth_b64 = "".join(auth_b64.split())
+auth_b64 += "=" * (-len(auth_b64) % 4)          # repair lost padding
 try:
     pair = base64.b64decode(auth_b64, validate=False).decode("utf-8", "replace")
 except Exception as e:  # noqa: BLE001
