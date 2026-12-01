@@ -4,6 +4,7 @@ import RascalPlanner
 /// This week's dinners, priced as a range, with lock + reshuffle.
 struct PlanView: View {
     @Environment(PlanStore.self) private var store
+    @Environment(Entitlements.self) private var ent
     var onBack: () -> Void
     var onGrocery: () -> Void
     var onOpen: (Int) -> Void
@@ -128,7 +129,7 @@ struct PlanView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("plan.open.\(index)")
-            Button { swapTarget = SwapTarget(id: index) } label: {
+            Button { if ent.canSwap() { swapTarget = SwapTarget(id: index) } } label: {
                 Image(systemName: "arrow.left.arrow.right")
                     .font(.system(size: 17, weight: .bold))
                     .frame(width: 40, height: 44)

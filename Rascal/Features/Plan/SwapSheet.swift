@@ -8,6 +8,7 @@ struct SwapTarget: Identifiable {
 /// Better-fitting replacements for one dinner, with what each does to the week's cost.
 struct SwapSheet: View {
     @Environment(PlanStore.self) private var store
+    @Environment(Entitlements.self) private var ent
     @Environment(\.dismiss) private var dismiss
     let index: Int
     @State private var options: [SwapOption] = []
@@ -67,6 +68,7 @@ struct SwapSheet: View {
     private func optionCard(_ i: Int, _ o: SwapOption) -> some View {
         Button {
             store.applySwap(index, o)
+            ent.recordSwap()
             dismiss()
         } label: {
             VStack(alignment: .leading, spacing: 6) {

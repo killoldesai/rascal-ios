@@ -91,3 +91,28 @@ higher rate than Linux minutes: check GitHub's current pricing.
 ### When you get a Mac
 `brew install xcodegen && xcodegen generate && open Rascal.xcodeproj`. Same
 code, with live previews and a debugger.
+
+## Subscriptions (App Store Connect)
+
+The paywall uses StoreKit 2 and looks for two auto-renewable subscriptions in one subscription group
+(for example "Rascal Premium"). The product IDs must match exactly:
+
+| Product ID | Price (US) | Duration | Intro offer |
+|---|---|---|---|
+| `rascal.premium.annual`  | $34.99 | 1 year  | Free trial, 7 days (new subscribers) |
+| `rascal.premium.monthly` | $7.99  | 1 month | none |
+
+Steps (App Store Connect → your app → Monetization → Subscriptions):
+
+1. Create the subscription group, then both subscriptions with the IDs above.
+2. On the annual one, add an introductory offer: Free, 7 days, all territories you sell in (US).
+3. Fill in each subscription's display name and description, and add a review screenshot of the paywall.
+4. Agreements, Tax and Banking: the Paid Apps agreement must be active, or the App Store returns no products
+   and the paywall shows "Prices aren't available right now."
+5. Test with a Sandbox Apple ID on a TestFlight build. Sandbox trials run on a compressed clock.
+
+The app shows the price and trial text that the App Store returns, never hard-coded numbers.
+Before release, add your Terms of Use and Privacy Policy links to the paywall (Apple requires both).
+
+Free in the app: onboarding, a planned week with its price, one full recipe, one swap.
+Premium: every recipe, unlimited swaps, the grocery list.

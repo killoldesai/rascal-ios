@@ -11,7 +11,7 @@ final class ScreenshotTests: XCTestCase {
     @MainActor
     func testWelcomeToPlan() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset-state"]
+        app.launchArguments = ["-reset-state", "-stub-premium"]
         app.launch()
 
         XCTAssertTrue(app.staticTexts["welcome.title"].waitForExistence(timeout: 15))
@@ -71,6 +71,45 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["plan.cost"].waitForExistence(timeout: 10))
         snap("10-plan-after-swap")
+    }
+
+    /// Soft paywall: the first recipe is free, the second recipe and the grocery list ask for Premium,
+    /// and a (stubbed) purchase unlocks them.
+    @MainActor
+    func testPaywallGates() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset-state", "-stub-store"]
+        app.launch()
+        XCTAssertTrue(app.buttons["welcome.go"].waitForExistence(timeout: 15))
+        app.buttons["welcome.go"].tap()
+        app.buttons["household.next"].tap()
+        XCTAssertTrue(app.buttons["rules.plan"].waitForExistence(timeout: 10))
+        app.buttons["rules.plan"].tap()
+        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
+
+        app.buttons["plan.open.0"].tap()                      // the first recipe is free
+        XCTAssertTrue(app.staticTexts["recipe.title"].waitForExistence(timeout: 10))
+        app.buttons["recipe.back"].tap()
+        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 10))
+
+        app.buttons["plan.open.1"].tap()                      // a second one is not
+        XCTAssertTrue(app.staticTexts["paywall.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["paywall.start"].exists)
+        snap("11-paywall")
+        app.buttons["paywall.howtocancel"].tap()
+        XCTAssertTrue(app.staticTexts["cancel.title"].waitForExistence(timeout: 10))
+        snap("12-how-to-cancel")
+        app.swipeDown()                                        // close the cancel sheet
+        XCTAssertTrue(app.buttons["paywall.later"].waitForExistence(timeout: 10))
+        app.buttons["paywall.later"].tap()
+        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 10))
+
+        app.buttons["plan.grocery"].tap()                     // the grocery list needs Premium too
+        XCTAssertTrue(app.buttons["paywall.start"].waitForExistence(timeout: 10))
+        app.buttons["paywall.start"].tap()                    // stubbed purchase
+        XCTAssertTrue(app.staticTexts["paywall.title"].waitForNonExistence(timeout: 10))
+        app.buttons["plan.grocery"].tap()
+        XCTAssertTrue(app.staticTexts["grocery.title"].waitForExistence(timeout: 10))
     }
 
     /// The week and a lock come back after the app is closed and reopened. Named to run last: it leaves the app running.

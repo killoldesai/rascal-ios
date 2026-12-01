@@ -3,11 +3,14 @@ import SwiftUI
 @main
 struct RascalApp: App {
     @State private var store = PlanStore()
+    @State private var entitlements = Entitlements()
 
     var body: some Scene {
         WindowGroup {
             RootView(initial: store.plan == nil ? .welcome : .plan)
                 .environment(store)
+                .environment(entitlements)
+                .task { await entitlements.start() }
         }
     }
 }
@@ -22,20 +25,36 @@ struct RootView: View {
         _step = State(initialValue: initial)
     }
 
+    @Environment(PlanStore.self) private var store
+    @Environment(Entitlements.self) private var ent
+
     var body: some View {
-        switch step {
-        case .welcome:
-            WelcomeView { step = .household }
-        case .household:
-            HouseholdView { step = .rules }
-        case .rules:
-            RulesView(onBack: { step = .household }, onPlan: { step = .plan })
-        case .plan:
-            PlanView(onBack: { step = .rules }, onGrocery: { step = .grocery }, onOpen: { step = .recipe($0) })
-        case .grocery:
-            GroceryView { step = .plan }
-        case .recipe(let index):
-            RecipeView(index: index) { step = .plan }
+        @Bindable var ent = ent
+        Group {
+            switch step {
+            case .welcome:
+                WelcomeView { step = .household }
+            case .household:
+                HouseholdView { step = .rules }
+            case .rules:
+                RulesView(onBack: { step = .household }, onPlan: { step = .plan })
+            case .plan:
+                PlanView(onBack: { step = .rules },
+                         onGrocery: { if ent.canUseGrocery() { step = .grocery } },
+                         onOpen: { index in
+                             if let meals = store.plan?.meals, meals.indices.contains(index),
+                                ent.tryOpenRecipe(meals[index].recipeId) {
+                                 step = .recipe(index)
+                             }
+                         })
+            case .grocery:
+                GroceryView { step = .plan }
+            case .recipe(let index):
+                RecipeView(index: index) { step = .plan }
+            }
+        }
+        .sheet(item: $ent.paywall) { reason in
+            PaywallView(reason: reason)
         }
     }
 }
