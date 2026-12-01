@@ -18,6 +18,9 @@ if url.strip() != expected:
 print("MATCH_GIT_BASIC_AUTHORIZATION length:", len(auth_b64), "| length % 4:", len(auth_b64) % 4,
       "| has whitespace:", any(c.isspace() for c in auth_b64), "| ends with '=':", auth_b64.rstrip().endswith("="))
 auth_b64 = "".join(auth_b64.split())
+if auth_b64.startswith(("github_pat_", "ghp_")):      # the raw token was saved; the build wraps it
+    print("secret holds the raw token (the build converts it):", True)
+    auth_b64 = base64.b64encode(("killoldesai:" + auth_b64).encode()).decode()
 auth_b64 += "=" * (-len(auth_b64) % 4)          # repair lost padding
 try:
     pair = base64.b64decode(auth_b64, validate=False).decode("utf-8", "replace")

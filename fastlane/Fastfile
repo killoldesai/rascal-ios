@@ -1,5 +1,12 @@
 default_platform(:ios)
 
+# MATCH_GIT_BASIC_AUTHORIZATION may be base64("user:token") or just the GitHub token; both work.
+raw_auth = ENV["MATCH_GIT_BASIC_AUTHORIZATION"].to_s.strip
+if raw_auth.start_with?("github_pat_", "ghp_")
+  require "base64"
+  ENV["MATCH_GIT_BASIC_AUTHORIZATION"] = Base64.strict_encode64("killoldesai:#{raw_auth}")
+end
+
 PROJECT = "Rascal.xcodeproj"
 SCHEME = "Rascal"
 
