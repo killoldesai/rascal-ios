@@ -73,10 +73,12 @@ struct CookView: View {
                 .lineLimit(1)
                 .padding(.top, 14)
 
+            ScrollView {
+            VStack(spacing: 0) {
             Image("RascalMaster")
                 .resizable()
                 .scaledToFit()
-                .frame(height: 190)
+                .frame(height: 150)
                 .scaleEffect(hop % 2 == 0 ? 1.0 : 1.04)
                 .animation(.spring(response: 0.3, dampingFraction: 0.5), value: hop)
                 .padding(.vertical, 8)
@@ -87,7 +89,7 @@ struct CookView: View {
                     .font(.rascal(14, .heavy))
                     .foregroundStyle(Color(hex: 0xB04A26))
                 Text(current.text)
-                    .font(.rascal(24, .semibold))
+                    .font(.rascal(22, .semibold))
                     .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("cook.step")
@@ -97,8 +99,10 @@ struct CookView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(.white))
             .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.coralShade).offset(y: 6))
-
-            Spacer(minLength: 12)
+            .padding(.bottom, 8)
+            }
+            }
+            .scrollIndicators(.hidden)
 
             HStack(spacing: 10) {
                 Button("Back") { go(step - 1, of: count) }
