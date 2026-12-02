@@ -109,6 +109,7 @@ struct CookView: View {
                     .buttonStyle(ChunkyButtonStyle(shade: Theme.coralShade))
                     .disabled(step == 0)
                     .opacity(step == 0 ? 0.5 : 1)
+                    .frame(width: 110)
                     .accessibilityIdentifier("cook.back")
                 if step == count - 1 {
                     Button("I cooked it!") {
