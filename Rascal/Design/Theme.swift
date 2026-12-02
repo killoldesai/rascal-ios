@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Rascal's colour system (see design canvas style note).
 /// Each section owns one bright flat colour; `shade` is its darker drop-shadow tone.
@@ -35,9 +36,14 @@ extension Color {
 }
 
 extension Font {
-    /// Rounded system type stands in for Fredoka/Nunito until the fonts are bundled.
+    /// The design's type pair: Fredoka for headlines, Nunito for everything else (OFL fonts bundled in
+    /// Resources/Fonts). If a font ever fails to load, text falls back to the system rounded face.
     static func rascal(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
-        .system(size: size, weight: weight, design: .rounded)
+        let family = size >= 22 ? "Fredoka" : "Nunito"
+        guard UIFont.familyNames.contains(family) else {
+            return .system(size: size, weight: weight, design: .rounded)
+        }
+        return .custom(family, size: size).weight(weight)
     }
 }
 

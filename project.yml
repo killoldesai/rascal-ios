@@ -38,6 +38,9 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
+        UIAppFonts:
+          - Fredoka-Variable.ttf
+          - Nunito-Variable.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ${RASCAL_BUNDLE_ID}
