@@ -153,18 +153,24 @@ struct PantryView: View {
         return Button {
             if !(basic && store.household.assumeBasics) { store.togglePantry(item.id) }
         } label: {
-            HStack(spacing: 6) {
-                if on { Image(systemName: "checkmark").font(.system(size: 12, weight: .heavy)) }
-                Text(item.name).font(.rascal(15, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
-                Spacer(minLength: 4)
-                Text("$\(String(format: "%.2f", price))")
-                    .font(.rascal(12, .heavy))
-                    .strikethrough(on)
-                    .foregroundStyle(on ? Color(hex: 0xA8B1C2) : Theme.inkSoft)
+            HStack(spacing: 8) {
+                if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)) }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(item.name)
+                        .font(.rascal(15, .heavy))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    Text("$\(String(format: "%.2f", price))")
+                        .font(.rascal(12, .heavy))
+                        .strikethrough(on)
+                        .foregroundStyle(on ? Color(hex: 0xA8B1C2) : Theme.inkSoft)
+                }
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(Capsule().fill(on ? Theme.ink : .white))
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(on ? Theme.ink : .white))
             .foregroundStyle(on ? .white : Theme.ink)
         }
         .buttonStyle(.plain)
