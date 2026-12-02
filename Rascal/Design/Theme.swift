@@ -39,12 +39,18 @@ extension Font {
     /// The design's type pair: Fredoka for headlines, Nunito for everything else (OFL fonts bundled in
     /// Resources/Fonts). If a font ever fails to load, text falls back to the system rounded face.
     static func rascal(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
-        let family = size >= 22 ? "Fredoka" : "Nunito"
-        guard UIFont.familyNames.contains(family) else {
+        let headline = size >= 22
+        guard headline ? RascalFonts.hasFredoka : RascalFonts.hasNunito else {
             return .system(size: size, weight: weight, design: .rounded)
         }
-        return .custom(family, size: size).weight(weight)
+        return .custom(headline ? "Fredoka" : "Nunito", size: size).weight(weight)
     }
+}
+
+/// Whether the bundled fonts loaded. Checked once, not on every Text.
+enum RascalFonts {
+    static let hasFredoka = UIFont.familyNames.contains("Fredoka")
+    static let hasNunito = UIFont.familyNames.contains("Nunito")
 }
 
 /// Chunky white button with a darker drop shadow that "presses down" when tapped.
