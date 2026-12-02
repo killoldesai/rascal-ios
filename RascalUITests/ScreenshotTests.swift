@@ -26,8 +26,10 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["rules.title"].waitForExistence(timeout: 10))
         app.buttons["rules.allergy.peanut"].tap()
         app.buttons["rules.dislike.mushroom"].tap()
+        scrollTo(app.buttons["rules.equip.air_fryer"], in: app)
         app.buttons["rules.equip.air_fryer"].tap()
         snap("02b-rules")
+        scrollTo(app.buttons["rules.plan"], in: app)
         app.buttons["rules.plan"].tap()
         XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["plan.cost"].exists)
@@ -101,7 +103,8 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["welcome.go"].waitForExistence(timeout: 15))
         app.buttons["welcome.go"].tap()
         app.buttons["household.next"].tap()
-        XCTAssertTrue(app.buttons["rules.plan"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["rules.title"].waitForExistence(timeout: 10))
+        scrollTo(app.buttons["rules.plan"], in: app)
         app.buttons["rules.plan"].tap()
         XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
 
@@ -139,7 +142,8 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["welcome.go"].waitForExistence(timeout: 15))
         app.buttons["welcome.go"].tap()
         app.buttons["household.next"].tap()
-        XCTAssertTrue(app.buttons["rules.plan"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["rules.title"].waitForExistence(timeout: 10))
+        scrollTo(app.buttons["rules.plan"], in: app)
         app.buttons["rules.plan"].tap()
         XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
 
@@ -158,6 +162,16 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(again.staticTexts["plan.title"].waitForExistence(timeout: 10))
         XCTAssertEqual(again.buttons["plan.open.0"].label, firstTitle)
         XCTAssertTrue(again.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Unlock '")).firstMatch.exists)
+    }
+
+    /// Swipes up until the element is on screen (long screens scroll; lazy grids only build what is visible).
+    @MainActor
+    private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
+        var tries = 0
+        while !(element.exists && element.isHittable) && tries < 8 {
+            app.swipeUp()
+            tries += 1
+        }
     }
 
     @MainActor
