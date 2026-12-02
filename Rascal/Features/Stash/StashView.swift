@@ -7,6 +7,7 @@ struct StashView: View {
     var onCook: (Int) -> Void
     var onWeek: () -> Void
     var onGrocery: () -> Void
+    var onPantry: () -> Void
     var onChangeAnswers: () -> Void
 
     private let days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -31,6 +32,9 @@ struct StashView: View {
                             .buttonStyle(ChunkyButtonStyle(fill: Theme.mint, shade: Theme.mintShade))
                             .accessibilityIdentifier("stash.grocery")
                     }
+                    Button("My kitchen shelf", action: onPantry)
+                        .buttonStyle(ChunkyButtonStyle(fill: Theme.teal, shade: Theme.tealShade))
+                        .accessibilityIdentifier("stash.pantry")
                     Button("Change my answers", action: onChangeAnswers)
                         .font(.rascal(15, .heavy))
                         .frame(maxWidth: .infinity)

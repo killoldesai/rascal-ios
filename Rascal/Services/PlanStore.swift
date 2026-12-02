@@ -118,7 +118,6 @@ final class PlanStore {
         shuffleCount = 0
         bought = []
         cooked = []
-        household.pantry = []
         plan = Planner.planWeek(library, household, seed: 0)
         save()
     }
@@ -156,12 +155,46 @@ final class PlanStore {
 
     /// "I already have this": the same dinners, priced again without it.
     func haveAtHome(_ ingredientId: String) {
-        guard let current = plan else { return }
         household.pantry.insert(ingredientId)
+        repriceCurrentPlan()
+        save()
+    }
+
+    // MARK: Pantry
+
+    /// Everything that can be on the shelf: the catalog, minus tap water.
+    var catalogItems: [Ingredient] {
+        (library?.catalog.values.filter { !$0.free } ?? []).sorted { $0.name < $1.name }
+    }
+
+    func togglePantry(_ ingredientId: String) {
+        if household.pantry.contains(ingredientId) { household.pantry.remove(ingredientId) }
+        else { household.pantry.insert(ingredientId) }
+        repriceCurrentPlan()
+        save()
+    }
+
+    func setAssumeBasics(_ on: Bool) {
+        household.assumeBasics = on
+        repriceCurrentPlan()
+        save()
+    }
+
+    /// What the pantry takes off this week's bill.
+    var pantrySavings: Double {
+        guard let library, let p = plan, !p.meals.isEmpty else { return 0 }
+        var empty = household
+        empty.pantry = []
+        let without = Planner.planWeek(library, empty, seed: 0, locked: p.meals.map { $0.recipeId })
+        return max(0, without.weekMid - p.weekMid)
+    }
+
+    /// The same dinners, in the same order, priced again (a pantry change doesn't re-plan the week).
+    private func repriceCurrentPlan() {
+        guard let current = plan else { return }
         var flags: [String: Bool] = [:]
         for m in current.meals { flags[m.recipeId] = m.locked }
         if let p = rebuild(ids: current.meals.map { $0.recipeId }, locks: flags) { plan = p }
-        save()
     }
 
     // MARK: Swap

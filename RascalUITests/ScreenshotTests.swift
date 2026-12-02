@@ -91,6 +91,18 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["stash.title"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["stash.progress"].label.hasPrefix("1 of"))
         snap("15-stash")
+
+        // the kitchen shelf: tick what you already own and it comes off the bill
+        scrollTo(app.buttons["stash.pantry"], in: app)
+        app.buttons["stash.pantry"].tap()
+        XCTAssertTrue(app.staticTexts["pantry.title"].waitForExistence(timeout: 10))
+        snap("16-pantry")
+        let item = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pantry.item.' AND value == 'not owned'")).firstMatch
+        scrollTo(item, in: app)
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.tap()
+        XCTAssertTrue(app.staticTexts["pantry.count"].label.hasPrefix("1 item"))
+        snap("17-pantry-ticked")
     }
 
     /// Soft paywall: the first recipe is free, the second recipe and the grocery list ask for Premium,

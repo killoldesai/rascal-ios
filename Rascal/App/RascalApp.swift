@@ -17,7 +17,7 @@ struct RascalApp: App {
 
 /// Welcome -> who's eating -> rules -> plan reveal. After that, home is the Stash.
 struct RootView: View {
-    enum Step: Equatable { case welcome, household, rules, plan, stash, grocery, recipe(Int), cook(Int) }
+    enum Step: Equatable { case welcome, household, rules, plan, stash, pantry, grocery, recipe(Int), cook(Int) }
     @State private var step: Step
     @State private var recipeBack: Step = .plan      // where a recipe's Back button returns to
     @State private var groceryBack: Step = .plan
@@ -61,7 +61,10 @@ struct RootView: View {
                 StashView(onCook: { openRecipe($0, from: .stash) },
                           onWeek: { step = .plan },
                           onGrocery: { openGrocery(from: .stash) },
+                          onPantry: { step = .pantry },
                           onChangeAnswers: { step = .household })
+            case .pantry:
+                PantryView { step = .stash }
             case .grocery:
                 GroceryView { step = groceryBack }
             case .recipe(let index):
