@@ -111,10 +111,15 @@ struct PlanView: View {
 
     private func mealRow(_ index: Int, _ meal: PlanMeal) -> some View {
         HStack(spacing: 12) {
-            Text(days[index % days.count])
-                .font(.rascal(15, .heavy))
-                .frame(width: 44, height: 44)
-                .background(Circle().fill(Theme.sunshine))
+            Group {
+                if store.cooked.contains(meal.recipeId) {
+                    Image(systemName: "checkmark").font(.system(size: 17, weight: .heavy))
+                } else {
+                    Text(days[index % days.count]).font(.rascal(15, .heavy))
+                }
+            }
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(store.cooked.contains(meal.recipeId) ? Theme.mint : Theme.sunshine))
             Button { onOpen(index) } label: {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {

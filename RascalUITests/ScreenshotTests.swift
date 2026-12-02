@@ -71,6 +71,24 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["plan.cost"].waitForExistence(timeout: 10))
         snap("10-plan-after-swap")
+
+        // cook the first dinner: recipe -> cook mode -> every step -> "I cooked it!" -> home
+        app.buttons["plan.open.0"].tap()
+        XCTAssertTrue(app.buttons["recipe.cook"].waitForExistence(timeout: 10))
+        app.buttons["recipe.cook"].tap()
+        XCTAssertTrue(app.staticTexts["cook.step"].waitForExistence(timeout: 10))
+        snap("13-cook")
+        var guardCount = 0
+        while !app.buttons["cook.done"].exists && guardCount < 30 {
+            app.buttons["cook.next"].tap()
+            guardCount += 1
+        }
+        XCTAssertTrue(app.buttons["cook.done"].waitForExistence(timeout: 5))
+        snap("14-cook-last-step")
+        app.buttons["cook.done"].tap()
+        XCTAssertTrue(app.staticTexts["stash.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["stash.progress"].label.hasPrefix("1 of"))
+        snap("15-stash")
     }
 
     /// Soft paywall: the first recipe is free, the second recipe and the grocery list ask for Premium,
@@ -134,8 +152,10 @@ final class ScreenshotTests: XCTestCase {
         app.terminate()
         let again = XCUIApplication()                       // no reset flag: the saved week should load
         again.launch()
-        XCTAssertTrue(again.staticTexts["plan.title"].waitForExistence(timeout: 20),
-                      "reopening should land on the saved plan, not the welcome screen")
+        XCTAssertTrue(again.staticTexts["stash.title"].waitForExistence(timeout: 20),
+                      "reopening should land on home with the saved week, not the welcome screen")
+        again.buttons["stash.week"].tap()
+        XCTAssertTrue(again.staticTexts["plan.title"].waitForExistence(timeout: 10))
         XCTAssertEqual(again.buttons["plan.open.0"].label, firstTitle)
         XCTAssertTrue(again.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Unlock '")).firstMatch.exists)
     }

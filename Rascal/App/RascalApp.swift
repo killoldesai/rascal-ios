@@ -7,7 +7,7 @@ struct RascalApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(initial: store.plan == nil ? .welcome : .plan)
+            RootView(initial: store.plan == nil ? .welcome : .stash)
                 .environment(store)
                 .environment(entitlements)
                 .task { await entitlements.start() }
@@ -15,18 +15,33 @@ struct RascalApp: App {
     }
 }
 
-/// Welcome -> who's eating -> rules (allergies, kitchen) -> this week's plan.
+/// Welcome -> who's eating -> rules -> plan reveal. After that, home is the Stash.
 struct RootView: View {
-    enum Step: Equatable { case welcome, household, rules, plan, grocery, recipe(Int) }
+    enum Step: Equatable { case welcome, household, rules, plan, stash, grocery, recipe(Int), cook(Int) }
     @State private var step: Step
+    @State private var recipeBack: Step = .plan      // where a recipe's Back button returns to
+    @State private var groceryBack: Step = .plan
 
-    /// A saved week opens straight on the plan; first launch starts at the welcome screen.
+    /// A saved week opens on the Stash; first launch starts at the welcome screen.
     init(initial: Step = .welcome) {
         _step = State(initialValue: initial)
     }
 
     @Environment(PlanStore.self) private var store
     @Environment(Entitlements.self) private var ent
+
+    private func openRecipe(_ index: Int, from origin: Step) {
+        guard let meals = store.plan?.meals, meals.indices.contains(index),
+              ent.tryOpenRecipe(meals[index].recipeId) else { return }
+        recipeBack = origin
+        step = .recipe(index)
+    }
+
+    private func openGrocery(from origin: Step) {
+        guard ent.canUseGrocery() else { return }
+        groceryBack = origin
+        step = .grocery
+    }
 
     var body: some View {
         @Bindable var ent = ent
@@ -39,18 +54,20 @@ struct RootView: View {
             case .rules:
                 RulesView(onBack: { step = .household }, onPlan: { step = .plan })
             case .plan:
-                PlanView(onBack: { step = .rules },
-                         onGrocery: { if ent.canUseGrocery() { step = .grocery } },
-                         onOpen: { index in
-                             if let meals = store.plan?.meals, meals.indices.contains(index),
-                                ent.tryOpenRecipe(meals[index].recipeId) {
-                                 step = .recipe(index)
-                             }
-                         })
+                PlanView(onBack: { step = store.plan == nil ? .rules : .stash },
+                         onGrocery: { openGrocery(from: .plan) },
+                         onOpen: { openRecipe($0, from: .plan) })
+            case .stash:
+                StashView(onCook: { openRecipe($0, from: .stash) },
+                          onWeek: { step = .plan },
+                          onGrocery: { openGrocery(from: .stash) },
+                          onChangeAnswers: { step = .household })
             case .grocery:
-                GroceryView { step = .plan }
+                GroceryView { step = groceryBack }
             case .recipe(let index):
-                RecipeView(index: index) { step = .plan }
+                RecipeView(index: index, onBack: { step = recipeBack }, onCook: { step = .cook(index) })
+            case .cook(let index):
+                CookView(index: index, onExit: { step = .recipe(index) }, onDone: { step = .stash })
             }
         }
         .sheet(item: $ent.paywall) { reason in

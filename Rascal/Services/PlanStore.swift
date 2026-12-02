@@ -11,6 +11,7 @@ private struct SavedState: Codable {
     var locked: [Bool]
     var bought: [String]
     var shuffleCount: UInt64
+    var cooked: [String]? = nil          // added later; older saves simply don't have it
 }
 
 /// Holds the household's answers and the current week. All planning is on-device and offline.
@@ -21,6 +22,8 @@ final class PlanStore {
     var loadError: String?
     /// Ingredient ids ticked off while shopping.
     var bought: Set<String> = []
+    /// Recipe ids of dinners marked "I cooked it" this week.
+    var cooked: Set<String> = []
     private var library: Library?
     private var shuffleCount: UInt64 = 0
 
@@ -67,7 +70,7 @@ final class PlanStore {
         guard let plan else { return }
         let state = SavedState(household: household, mealIds: plan.meals.map { $0.recipeId },
                                locked: plan.meals.map { $0.locked }, bought: bought.sorted(),
-                               shuffleCount: shuffleCount)
+                               shuffleCount: shuffleCount, cooked: cooked.sorted())
         do {
             let data = try JSONEncoder().encode(state)
             let url = Self.stateURL
@@ -90,6 +93,8 @@ final class PlanStore {
         if let rebuilt = rebuild(ids: state.mealIds, locks: flags) {
             plan = rebuilt
             bought = Set(state.bought)
+            cooked = Set(state.cooked ?? [])
+            cooked.formIntersection(rebuilt.meals.map { $0.recipeId })
         }
     }
 
@@ -112,6 +117,7 @@ final class PlanStore {
         guard let library else { return }
         shuffleCount = 0
         bought = []
+        cooked = []
         household.pantry = []
         plan = Planner.planWeek(library, household, seed: 0)
         save()
@@ -122,8 +128,23 @@ final class PlanStore {
         guard let library, let current = plan else { return }
         shuffleCount += 1
         bought = []
+        cooked.formIntersection(current.meals.filter { $0.locked }.map { $0.recipeId })
         plan = Planner.reshuffle(library, household, meals: current.meals, seed: shuffleCount)
         save()
+    }
+
+    // MARK: Cooking
+
+    func markCooked(_ recipeId: String) {
+        cooked.insert(recipeId)
+        save()
+    }
+
+    /// The next dinner not yet cooked, in the order of the week.
+    var nextUp: (index: Int, meal: PlanMeal)? {
+        guard let plan else { return nil }
+        for (i, m) in plan.meals.enumerated() where !cooked.contains(m.recipeId) { return (i, m) }
+        return nil
     }
 
     // MARK: Grocery list

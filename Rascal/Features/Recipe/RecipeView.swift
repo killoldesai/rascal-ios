@@ -6,6 +6,7 @@ struct RecipeView: View {
     @Environment(PlanStore.self) private var store
     let index: Int
     var onBack: () -> Void
+    var onCook: () -> Void
 
     @State private var done: Set<Int> = []
 
@@ -25,8 +26,13 @@ struct RecipeView: View {
                         stepsCard(recipe)
                     }
                     .padding(.horizontal, 20)
-                    .padding(.bottom, 24)
+                    .padding(.bottom, 12)
                 }
+                Button("Start cooking", action: onCook)
+                    .buttonStyle(ChunkyButtonStyle(fill: Theme.ink, text: .white, shade: Color(hex: 0x0B0F1A)))
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 12)
+                    .accessibilityIdentifier("recipe.cook")
             } else {
                 Text("This recipe's steps aren't in the app data yet.")
                     .font(.rascal(17, .semibold))
