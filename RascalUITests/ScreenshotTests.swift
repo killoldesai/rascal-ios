@@ -112,7 +112,9 @@ final class ScreenshotTests: XCTestCase {
             search.typeText(XCUIKeyboardKey.delete.rawValue)
         }
         XCTAssertTrue(app.staticTexts["pantry.count"].label.hasPrefix("2 items"))
-        app.swipeDown()                                              // back to the top for the picture
+        let done = app.keyboards.buttons.matching(NSPredicate(format: "label ==[c] 'done' OR label ==[c] 'return'")).firstMatch
+        if done.exists { done.tap() }                                // close the keyboard for the picture
+        app.swipeDown()
         snap("17-pantry-ticked")
 
         // Me and settings

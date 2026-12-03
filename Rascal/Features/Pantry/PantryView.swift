@@ -7,6 +7,7 @@ struct PantryView: View {
     var onBack: () -> Void
 
     @State private var search = ""
+    @FocusState private var searchFocused: Bool
 
     /// Shelf sections, in order; each lists the catalog categories it gathers.
     private let sections: [(title: String, categories: Set<String>)] = [
@@ -107,6 +108,9 @@ struct PantryView: View {
             TextField("Search the shelf", text: $search)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .focused($searchFocused)
+                .submitLabel(.done)
+                .onSubmit { searchFocused = false }
                 .accessibilityIdentifier("pantry.search")
         }
         .font(.rascal(16, .semibold))

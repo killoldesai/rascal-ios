@@ -42,12 +42,13 @@ enum Roast {
             }
             return pretty(raw.lowercased()).lowercased()
         }
-        let numbers = [2: "Two", 3: "Three", 4: "Four", 5: "Five"]
+        let times = [2: "twice", 3: "three times", 4: "four times", 5: "five times"]
         if let lines = parsed?.lines, !lines.isEmpty {
             var counts: [String: Int] = [:]
             for l in lines { counts[l.text, default: 0] += 1 }
             if let (raw, n) = counts.max(by: { $0.value < $1.value }), n >= 2 {
-                return "\(numbers[n] ?? "\(n)") \(name(raw)). Bold. Respect."
+                let item = name(raw)
+                return "\(item.prefix(1).uppercased() + item.dropFirst()), \(times[n] ?? "\(n) times"). Bold. Respect."
             }
             if let big = lines.max(by: { $0.price < $1.price }), lines.count >= 3 {
                 let n = name(big.text)
