@@ -8,6 +8,8 @@ struct StashView: View {
     var onWeek: () -> Void
     var onGrocery: () -> Void
     var onPantry: () -> Void
+    var onReceipt: () -> Void
+    var onWeekComplete: () -> Void
     var onMe: () -> Void
 
     private let days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -24,6 +26,7 @@ struct StashView: View {
                         allDoneCard
                     }
                     weekCard(plan)
+                    if store.stashedTotal > 0 { stashCard }
                     HStack(spacing: 12) {
                         Button("See the week", action: onWeek)
                             .buttonStyle(ChunkyButtonStyle(fill: .white, shade: Theme.sunshineShade))
@@ -32,6 +35,9 @@ struct StashView: View {
                             .buttonStyle(ChunkyButtonStyle(fill: Theme.mint, shade: Theme.mintShade))
                             .accessibilityIdentifier("stash.grocery")
                     }
+                    Button("Scan receipt", action: onReceipt)
+                        .buttonStyle(ChunkyButtonStyle(fill: Theme.coral, shade: Theme.coralShade))
+                        .accessibilityIdentifier("stash.receipt")
                     Button("My kitchen shelf", action: onPantry)
                         .buttonStyle(ChunkyButtonStyle(fill: Theme.teal, shade: Theme.tealShade))
                         .accessibilityIdentifier("stash.pantry")
@@ -117,6 +123,9 @@ struct StashView: View {
                 .accessibilityIdentifier("stash.alldone")
             Text("Every dinner is cooked. Ready for the next heist?")
                 .font(.rascal(16, .semibold))
+            Button("How the week went", action: onWeekComplete)
+                .buttonStyle(ChunkyButtonStyle(fill: Theme.mint, shade: Theme.mintShade))
+                .accessibilityIdentifier("stash.weekdone")
             Button("Plan a new week") {
                 store.makePlan()
                 onWeek()
@@ -128,6 +137,22 @@ struct StashView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(.white))
         .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.sunshineShade).offset(y: 6))
+    }
+
+    private var stashCard: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("THE STASH").font(.rascal(13, .heavy)).foregroundStyle(Color(hex: 0x7A5A00))
+            Text("$\(Int(store.stashedTotal.rounded()))")
+                .font(.rascal(34))
+                .accessibilityIdentifier("stash.stashtotal")
+            Text("kept compared with your plans")
+                .font(.rascal(15, .semibold))
+                .foregroundStyle(Theme.inkSoft)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(hex: 0xFFF1C7)))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.sunshineShade).offset(y: 5))
     }
 
     private func weekCard(_ plan: Plan) -> some View {

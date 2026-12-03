@@ -45,6 +45,7 @@ targets:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
         RascalAppGroup: group.${RASCAL_BUNDLE_ID}
+        NSCameraUsageDescription: Rascal reads your grocery receipt with the camera to compare it with your plan. The photo stays on your phone.
         UIAppFonts:
           - Fredoka-Variable.ttf
           - Nunito-Variable.ttf

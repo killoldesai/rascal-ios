@@ -54,7 +54,7 @@ struct MeView: View {
             Button("Start over", role: .destructive) { onStartOver() }
             Button("Keep my week", role: .cancel) {}
         } message: {
-            Text("This clears your answers, this week's plan and your pantry from this phone.")
+            Text("This clears your answers, this week's plan, your pantry, your history and the prices learned from receipts from this phone.")
         }
     }
 

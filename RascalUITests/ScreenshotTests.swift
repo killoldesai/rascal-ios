@@ -161,6 +161,48 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["grocery.title"].waitForExistence(timeout: 10))
     }
 
+    /// The end of the week: "how the week went", then a receipt (a sample one, as CI has no camera or photos)
+    /// compared with the plan, and the Stash it adds to.
+    @MainActor
+    func testReceiptAndWeekComplete() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset-state", "-stub-premium", "-stub-receipt", "-stub-cooked-all", "-still"]
+        app.launch()
+        XCTAssertTrue(app.buttons["welcome.go"].waitForExistence(timeout: 15))
+        app.buttons["welcome.go"].tap()
+        XCTAssertTrue(app.staticTexts["household.title"].waitForExistence(timeout: 15))
+        scrollTo(app.buttons["household.next"], in: app)
+        app.buttons["household.next"].tap()
+        XCTAssertTrue(app.staticTexts["rules.title"].waitForExistence(timeout: 10))
+        scrollTo(app.buttons["rules.plan"], in: app)
+        app.buttons["rules.plan"].tap()
+        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
+        app.buttons["Back"].firstMatch.tap()                      // plan -> home
+        XCTAssertTrue(app.staticTexts["stash.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["stash.alldone"].waitForExistence(timeout: 5))
+
+        scrollTo(app.buttons["stash.weekdone"], in: app)
+        app.buttons["stash.weekdone"].tap()
+        XCTAssertTrue(app.staticTexts["week.title"].waitForExistence(timeout: 10))
+        snap("21-week-complete")
+
+        app.buttons["week.receipt"].tap()
+        XCTAssertTrue(app.staticTexts["receipt.title"].waitForExistence(timeout: 10))
+        snap("22-receipt")
+        scrollTo(app.buttons["receipt.sample"], in: app)
+        app.buttons["receipt.sample"].tap()
+        XCTAssertTrue(app.staticTexts["reveal.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["reveal.actual"].label.contains("13.46"))
+        XCTAssertTrue(app.staticTexts["reveal.verdict"].label.contains("stashed"))
+        snap("23-receipt-reveal")
+
+        app.buttons["reveal.done"].tap()
+        XCTAssertTrue(app.staticTexts["stash.title"].waitForExistence(timeout: 10))
+        scrollTo(app.staticTexts["stash.stashtotal"], in: app)
+        XCTAssertTrue(app.staticTexts["stash.stashtotal"].exists)
+        snap("24-stash-with-savings")
+    }
+
     /// Rascal really moves: his frame number changes while the Welcome screen is open.
     @MainActor
     func testZRascalAnimates() throws {

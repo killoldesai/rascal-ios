@@ -13,6 +13,9 @@ private struct SavedState: Codable {
     var bought: [String]
     var shuffleCount: UInt64
     var cooked: [String]? = nil          // added later; older saves simply don't have it
+    var history: [WeekRecord]? = nil
+    var receiptPrices: [String: Double]? = nil
+    var weekRecordId: UUID? = nil
 }
 
 /// Holds the household's answers and the current week. All planning is on-device and offline.
@@ -26,7 +29,16 @@ final class PlanStore {
     /// Recipe ids of dinners marked "I cooked it" this week.
     var cooked: Set<String> = []
     private var library: Library?
+    private var bundle: DataBundle?
     private var shuffleCount: UInt64 = 0
+
+    /// Finished weeks, with the receipt total when there was one.
+    var history: [WeekRecord] = []
+    /// Unit prices learned from receipts, applied on top of the bundled prices.
+    private(set) var receiptPrices: [String: Double] = [:]
+    /// The receipt just read, for the reveal screen.
+    var lastReceipt: ReceiptResult?
+    private var weekRecordId: UUID?
 
     private static var stateURL: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -53,7 +65,9 @@ final class PlanStore {
                 loadError = "Recipe data is missing from the app."
                 return
             }
-            library = Library(bundle: try DataBundle.decode(try Data(contentsOf: url)))
+            let decoded = try DataBundle.decode(try Data(contentsOf: url))
+            bundle = decoded
+            library = Library(bundle: decoded)
         } catch {
             loadError = "Couldn't read the recipe data: \(error.localizedDescription)"
         }
@@ -92,7 +106,8 @@ final class PlanStore {
         guard let plan else { return }
         let state = SavedState(household: household, mealIds: plan.meals.map { $0.recipeId },
                                locked: plan.meals.map { $0.locked }, bought: bought.sorted(),
-                               shuffleCount: shuffleCount, cooked: cooked.sorted())
+                               shuffleCount: shuffleCount, cooked: cooked.sorted(),
+                               history: history, receiptPrices: receiptPrices, weekRecordId: weekRecordId)
         do {
             let data = try JSONEncoder().encode(state)
             let url = Self.stateURL
@@ -110,6 +125,10 @@ final class PlanStore {
               state.version == 1, !state.mealIds.isEmpty else { return }
         household = state.household
         shuffleCount = state.shuffleCount
+        history = state.history ?? []
+        weekRecordId = state.weekRecordId
+        receiptPrices = state.receiptPrices ?? [:]
+        applyReceiptPrices()
         var flags: [String: Bool] = [:]
         for (id, locked) in zip(state.mealIds, state.locked) { flags[id] = locked }
         if let rebuilt = rebuild(ids: state.mealIds, locks: flags) {
@@ -140,7 +159,11 @@ final class PlanStore {
         shuffleCount = 0
         bought = []
         cooked = []
+        weekRecordId = nil
         plan = Planner.planWeek(library, household, seed: 0)
+        if ProcessInfo.processInfo.arguments.contains("-stub-cooked-all"), let plan {
+            cooked = Set(plan.meals.map { $0.recipeId })            // UI tests: jump to the end of the week
+        }
         save()
     }
 
@@ -161,12 +184,86 @@ final class PlanStore {
         bought = []
         cooked = []
         shuffleCount = 0
+        history = []
+        receiptPrices = [:]
+        weekRecordId = nil
+        lastReceipt = nil
+        applyReceiptPrices()
         household = Household()
         household.adults = 2
         household.kids = 0
         household.budget = 70
         household.dinners = 5
         publishSnapshot()
+    }
+
+    // MARK: Weeks and receipts
+
+    /// The price book the planner uses: bundled prices, with what receipts taught us on top.
+    private func applyReceiptPrices() {
+        guard let bundle else { return }
+        library = Library(bundle: receiptPrices.isEmpty ? bundle : bundle.adding(prices: ReceiptParser.priceRows(receiptPrices)))
+    }
+
+    /// The history record for the current week, created the first time it is needed.
+    private func currentRecordIndex() -> Int? {
+        if let id = weekRecordId, let i = history.firstIndex(where: { $0.id == id }) { return i }
+        guard let plan, !plan.meals.isEmpty else { return nil }
+        let record = WeekRecord(finished: Date(), dinners: plan.meals.count, dinnerCost: plan.weekMid,
+                                registerPlanned: plan.registerTotal, budget: plan.budget)
+        history.append(record)
+        weekRecordId = record.id
+        return history.count - 1
+    }
+
+    /// Every dinner cooked: the week goes into the history.
+    func finishWeek() {
+        _ = currentRecordIndex()
+        save()
+    }
+
+    /// Read a receipt's text. Returns nil when no total could be found (the caller asks for it by hand).
+    func processReceipt(text: String) -> ReceiptResult? {
+        let parsed = ReceiptParser.parse(text)
+        guard let total = parsed.total, total > 0 else { return nil }
+        return recordReceipt(total: total, parsed: parsed)
+    }
+
+    @discardableResult
+    func recordReceipt(total: Double, parsed: ParsedReceipt?) -> ReceiptResult {
+        let planned = plan?.registerTotal ?? total
+        var learned = 0
+        if let parsed {
+            let seen = ReceiptParser.observations(from: parsed, catalog: catalogItems)
+            learned = seen.count
+            if !seen.isEmpty {
+                for o in seen { receiptPrices[o.ingredientId] = o.unitPrice }
+                applyReceiptPrices()
+                repriceCurrentPlan()
+            }
+        }
+        if let i = currentRecordIndex() {
+            history[i].actual = total
+            history[i].store = parsed?.store
+            history[i].finished = Date()
+        }
+        let result = ReceiptResult(store: parsed?.store, date: Date(), planned: planned, actual: total,
+                                   itemsLearned: learned, roast: Roast.line(parsed: parsed, actual: total, planned: planned))
+        lastReceipt = result
+        save()
+        return result
+    }
+
+    /// Everything kept compared with the plan, across all weeks with a receipt.
+    var stashedTotal: Double { history.reduce(0) { $0 + $1.stashed } }
+
+    /// Weeks in a row, ending with the latest, where the dinners came in under the budget.
+    var underBudgetStreak: Int {
+        var n = 0
+        for record in history.sorted(by: { $0.finished < $1.finished }).reversed() {
+            if record.underBudget { n += 1 } else { break }
+        }
+        return n
     }
 
     // MARK: Cooking

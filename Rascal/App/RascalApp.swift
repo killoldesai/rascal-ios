@@ -19,10 +19,11 @@ struct RascalApp: App {
 
 /// Welcome -> who's eating -> rules -> plan reveal. After that, home is the Stash.
 struct RootView: View {
-    enum Step: Equatable { case welcome, household, rules, plan, stash, pantry, me, grocery, recipe(Int), cook(Int) }
+    enum Step: Equatable { case welcome, household, rules, plan, stash, pantry, me, grocery, recipe(Int), cook(Int), receipt, receiptReveal, weekComplete }
     @State private var step: Step
     @State private var recipeBack: Step = .plan      // where a recipe's Back button returns to
     @State private var groceryBack: Step = .plan
+    @State private var receiptBack: Step = .stash
 
     /// A saved week opens on the Stash; first launch starts at the welcome screen.
     init(initial: Step = .welcome) {
@@ -70,6 +71,8 @@ struct RootView: View {
                           onWeek: { step = .plan },
                           onGrocery: { openGrocery(from: .stash) },
                           onPantry: { step = .pantry },
+                          onReceipt: { receiptBack = .stash; step = .receipt },
+                          onWeekComplete: { step = .weekComplete },
                           onMe: { step = .me })
             case .pantry:
                 PantryView { step = .stash }
@@ -78,7 +81,17 @@ struct RootView: View {
             case .recipe(let index):
                 RecipeView(index: index, onBack: { step = recipeBack }, onCook: { step = .cook(index) })
             case .cook(let index):
-                CookView(index: index, onExit: { step = .recipe(index) }, onDone: { step = .stash })
+                CookView(index: index, onExit: { step = .recipe(index) }, onDone: {
+                    if store.nextUp == nil { store.finishWeek(); step = .weekComplete } else { step = .stash }
+                })
+            case .receipt:
+                ReceiptStartView(onBack: { step = receiptBack }, onDone: { step = .receiptReveal })
+            case .receiptReveal:
+                ReceiptRevealView { step = .stash }
+            case .weekComplete:
+                WeekCompleteView(onNextWeek: { store.makePlan(); step = .plan },
+                                 onReceipt: { receiptBack = .weekComplete; step = .receipt },
+                                 onHome: { step = .stash })
             }
         }
         .sheet(item: $ent.paywall) { reason in
