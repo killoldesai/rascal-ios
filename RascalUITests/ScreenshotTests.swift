@@ -145,25 +145,24 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["grocery.title"].waitForExistence(timeout: 10))
     }
 
-    /// Rascal really moves: the frame number changes while the Welcome screen is open. Informational: an endless
-    /// animation can keep XCUITest from seeing the app as idle, so a problem here is logged, not a red build.
+    /// Rascal really moves: his frame number changes while the Welcome screen is open.
     @MainActor
     func testZRascalAnimates() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-reset-state", "-anim-probe"]
-        let options = XCTExpectedFailure.Options()
-        options.isStrict = false
-        XCTExpectFailure("animation probe is informational", options: options) {
-            app.launch()
-            let anim = app.descendants(matching: .any)["rascal.anim"]
-            XCTAssertTrue(anim.waitForExistence(timeout: 15))
-            let first = anim.value as? String ?? ""
-            Thread.sleep(forTimeInterval: 1.5)
-            let second = anim.value as? String ?? ""
-            print("RASCAL-ANIM-PROBE first=\(first) second=\(second)")
-            XCTAssertNotEqual(first, second, "Rascal should be on a different frame after 1.5 seconds")
-            snap("18-rascal-moving")
+        app.launch()
+        let anim = app.descendants(matching: .any)["rascal.anim"]
+        XCTAssertTrue(anim.waitForExistence(timeout: 15))
+        var seen = Set<String>()
+        for _ in 0..<6 {                                   // sample over ~3 seconds
+            seen.insert(anim.value as? String ?? "")
+            Thread.sleep(forTimeInterval: 0.5)
         }
+        let note = XCTAttachment(string: "frames seen: \(seen.sorted())")
+        note.lifetime = .keepAlways
+        add(note)
+        XCTAssertGreaterThan(seen.count, 2, "Rascal should show several different frames in 3 seconds, saw \(seen.sorted())")
+        snap("18-rascal-moving")
     }
 
     /// The week and a lock come back after the app is closed and reopened. Named to run last: it leaves the app running.
