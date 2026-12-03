@@ -37,7 +37,8 @@ platform :ios do
       type: "appstore",
       app_identifier: [ids[:app], ids[:widget]],
       team_id: ENV.fetch("APPLE_TEAM_ID"),
-      readonly: false
+      readonly: false,
+      force: true          # re-create the profiles (needed after a capability such as App Groups changes)
     )
   end
 
