@@ -59,11 +59,7 @@ struct StashView: View {
                     .accessibilityIdentifier("stash.title")
             }
             Spacer()
-            Image("RascalMaster")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 84, height: 84)
-                .accessibilityHidden(true)
+            RascalAnimation(loop: store.cooked.isEmpty ? "idle" : "belly-pat", height: 100)
         }
     }
 
@@ -114,6 +110,8 @@ struct StashView: View {
 
     private var allDoneCard: some View {
         VStack(alignment: .leading, spacing: 10) {
+            RascalAnimation(loop: "happy-dance", height: 150)
+                .frame(maxWidth: .infinity)
             Text("Week pulled off!")
                 .font(.rascal(26))
                 .accessibilityIdentifier("stash.alldone")

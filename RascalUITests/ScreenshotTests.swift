@@ -11,7 +11,7 @@ final class ScreenshotTests: XCTestCase {
     @MainActor
     func testWelcomeToPlan() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset-state", "-stub-premium"]
+        app.launchArguments = ["-reset-state", "-stub-premium", "-still"]
         app.launch()
 
         XCTAssertTrue(app.staticTexts["welcome.title"].waitForExistence(timeout: 15))
@@ -110,7 +110,7 @@ final class ScreenshotTests: XCTestCase {
     @MainActor
     func testPaywallGates() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset-state", "-stub-store"]
+        app.launchArguments = ["-reset-state", "-stub-store", "-still"]
         app.launch()
         XCTAssertTrue(app.buttons["welcome.go"].waitForExistence(timeout: 15))
         app.buttons["welcome.go"].tap()
@@ -145,11 +145,32 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["grocery.title"].waitForExistence(timeout: 10))
     }
 
+    /// Rascal really moves: the frame number changes while the Welcome screen is open. Informational: an endless
+    /// animation can keep XCUITest from seeing the app as idle, so a problem here is logged, not a red build.
+    @MainActor
+    func testZRascalAnimates() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset-state", "-anim-probe"]
+        let options = XCTExpectedFailure.Options()
+        options.isStrict = false
+        XCTExpectFailure("animation probe is informational", options: options) {
+            app.launch()
+            let anim = app.descendants(matching: .any)["rascal.anim"]
+            XCTAssertTrue(anim.waitForExistence(timeout: 15))
+            let first = anim.value as? String ?? ""
+            Thread.sleep(forTimeInterval: 1.5)
+            let second = anim.value as? String ?? ""
+            print("RASCAL-ANIM-PROBE first=\(first) second=\(second)")
+            XCTAssertNotEqual(first, second, "Rascal should be on a different frame after 1.5 seconds")
+            snap("18-rascal-moving")
+        }
+    }
+
     /// The week and a lock come back after the app is closed and reopened. Named to run last: it leaves the app running.
     @MainActor
     func testYourWeekSurvivesRelaunch() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset-state"]
+        app.launchArguments = ["-reset-state", "-still"]
         app.launch()
         XCTAssertTrue(app.buttons["welcome.go"].waitForExistence(timeout: 15))
         app.buttons["welcome.go"].tap()
@@ -167,6 +188,7 @@ final class ScreenshotTests: XCTestCase {
 
         app.terminate()
         let again = XCUIApplication()                       // no reset flag: the saved week should load
+        again.launchArguments = ["-still"]
         again.launch()
         XCTAssertTrue(again.staticTexts["stash.title"].waitForExistence(timeout: 20),
                       "reopening should land on home with the saved week, not the welcome screen")

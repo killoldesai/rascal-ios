@@ -75,14 +75,10 @@ struct CookView: View {
 
             ScrollView {
             VStack(spacing: 0) {
-            Image("RascalMaster")
-                .resizable()
-                .scaledToFit()
-                .frame(height: 150)
+            RascalAnimation(loop: "cooking", height: 170)
                 .scaleEffect(hop % 2 == 0 ? 1.0 : 1.04)
                 .animation(.spring(response: 0.3, dampingFraction: 0.5), value: hop)
                 .padding(.vertical, 8)
-                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 14) {
                 Text("STEP \(step + 1)")

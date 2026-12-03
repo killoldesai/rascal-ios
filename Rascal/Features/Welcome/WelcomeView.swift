@@ -14,11 +14,7 @@ struct WelcomeView: View {
 
             Spacer(minLength: 12)
 
-            Image("RascalMaster")
-                .resizable()
-                .scaledToFit()
-                .frame(maxHeight: 380)
-                .accessibilityLabel("Rascal the raccoon")
+            RascalAnimation(loop: "idle", intro: "hello", height: 380)
 
             Text("Hey. I'm Rascal.")
                 .font(.rascal(36))

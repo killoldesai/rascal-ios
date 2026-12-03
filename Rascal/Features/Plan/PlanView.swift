@@ -61,6 +61,7 @@ struct PlanView: View {
     private func emptyState(_ plan: Plan) -> some View {
         VStack(spacing: 16) {
             Spacer()
+            RascalAnimation(loop: "napping", height: 150)
             Text("No dinners fit yet")
                 .font(.rascal(28))
                 .accessibilityIdentifier("plan.empty")

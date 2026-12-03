@@ -30,11 +30,7 @@ struct PaywallView: View {
                         .accessibilityIdentifier("paywall.later")
                 }
 
-                Image("RascalMaster")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(height: 150)
-                    .accessibilityHidden(true)
+                RascalAnimation(loop: "holding-sign", height: 170)
 
                 Text("Rascal Premium")
                     .font(.rascal(30))

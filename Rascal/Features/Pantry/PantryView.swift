@@ -79,9 +79,7 @@ struct PantryView: View {
                     .accessibilityIdentifier("pantry.count")
             }
             Spacer()
-            Image("RascalMaster")
-                .resizable().scaledToFit().frame(width: 64, height: 64)
-                .accessibilityHidden(true)
+            RascalAnimation(loop: "idle", height: 76)
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(hex: 0xDDF5EC)))
