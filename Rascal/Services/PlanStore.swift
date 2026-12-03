@@ -43,6 +43,7 @@ final class PlanStore {
             try? FileManager.default.removeItem(at: Self.stateURL)      // UI tests start from a clean slate
         } else {
             restore()
+            publishSnapshot()          // the widget shows the saved week as soon as the app has opened once
         }
     }
 
