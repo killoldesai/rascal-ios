@@ -97,11 +97,22 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["stash.pantry"].tap()
         XCTAssertTrue(app.staticTexts["pantry.title"].waitForExistence(timeout: 10))
         snap("16-pantry")
-        let item = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pantry.item.' AND value == 'not owned'")).firstMatch
-        scrollTo(item, in: app)
-        XCTAssertTrue(item.waitForExistence(timeout: 5))
-        item.tap()
-        XCTAssertTrue(app.staticTexts["pantry.count"].label.hasPrefix("1 item"))
+        // tick two things the sample week uses, found with the search box, so the savings show
+        let search = app.textFields["pantry.search"]
+        scrollTo(search, in: app)
+        for word in ["garlic", "yellow onion"] {
+            search.tap()
+            search.typeText(word)
+            let item = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pantry.item.' AND value == 'not owned'")).firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 5))
+            item.tap()
+            search.tap()
+            search.press(forDuration: 1.0)
+            app.menuItems["Select All"].firstMatch.tap()
+            search.typeText(XCUIKeyboardKey.delete.rawValue)
+        }
+        XCTAssertTrue(app.staticTexts["pantry.count"].label.hasPrefix("2 items"))
+        app.swipeDown()                                              // back to the top for the picture
         snap("17-pantry-ticked")
 
         // Me and settings

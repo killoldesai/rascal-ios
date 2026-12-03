@@ -233,9 +233,12 @@ final class PlanStore {
     func recordReceipt(total: Double, parsed: ParsedReceipt?) -> ReceiptResult {
         var planned = plan?.registerTotal ?? total
         var learned = 0
+        var friendly: [String: String] = [:]
         if let parsed {
             let seen = ReceiptParser.observations(from: parsed, catalog: catalogItems)
             learned = seen.count
+            let names = Dictionary(uniqueKeysWithValues: catalogItems.map { ($0.id, $0.name) })
+            for o in seen { friendly[o.line] = names[o.ingredientId] }
             if !seen.isEmpty {
                 for o in seen { receiptPrices[o.ingredientId] = o.unitPrice }
                 applyReceiptPrices()
@@ -254,7 +257,7 @@ final class PlanStore {
             planned = history[i].registerPlanned
         }
         let result = ReceiptResult(store: parsed?.store, date: Date(), planned: planned, actual: sum, receipts: count,
-                                   itemsLearned: learned, roast: Roast.line(parsed: parsed, actual: sum, planned: planned))
+                                   itemsLearned: learned, roast: Roast.line(parsed: parsed, actual: sum, planned: planned, friendly: friendly))
         lastReceipt = result
         save()
         return result

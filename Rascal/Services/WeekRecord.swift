@@ -33,15 +33,25 @@ struct ReceiptResult {
 
 /// Rascal's receipt roasts: kind, and built from what is actually on the receipt.
 enum Roast {
-    static func line(parsed: ParsedReceipt?, actual: Double, planned: Double) -> String {
+    /// `friendly` maps a receipt line's text to the ingredient it was matched to ("BLK BEANS 15OZ" -> "Black beans").
+    static func line(parsed: ParsedReceipt?, actual: Double, planned: Double, friendly: [String: String] = [:]) -> String {
+        func name(_ raw: String) -> String {
+            if var f = friendly[raw] {
+                if let open = f.firstIndex(of: "(") { f = String(f[..<open]).trimmingCharacters(in: .whitespaces) }
+                return f.lowercased()
+            }
+            return pretty(raw.lowercased()).lowercased()
+        }
+        let numbers = [2: "Two", 3: "Three", 4: "Four", 5: "Five"]
         if let lines = parsed?.lines, !lines.isEmpty {
             var counts: [String: Int] = [:]
-            for l in lines { counts[l.text.lowercased(), default: 0] += 1 }
-            if let (name, n) = counts.max(by: { $0.value < $1.value }), n >= 2 {
-                return "\(n == 2 ? "Two" : "\(n)") of the \(pretty(name)). Bold. Respect."
+            for l in lines { counts[l.text, default: 0] += 1 }
+            if let (raw, n) = counts.max(by: { $0.value < $1.value }), n >= 2 {
+                return "\(numbers[n] ?? "\(n)") \(name(raw)). Bold. Respect."
             }
             if let big = lines.max(by: { $0.price < $1.price }), lines.count >= 3 {
-                return "\(pretty(big.text)) at $\(String(format: "%.2f", big.price)) was the main character of this haul."
+                let n = name(big.text)
+                return "\(n.prefix(1).uppercased() + n.dropFirst()) at $\(String(format: "%.2f", big.price)) was the main character of this haul."
             }
         }
         if actual <= planned { return "Under the plan. Rascal is calling that a clean heist." }
