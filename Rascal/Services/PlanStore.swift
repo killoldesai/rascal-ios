@@ -231,7 +231,7 @@ final class PlanStore {
 
     @discardableResult
     func recordReceipt(total: Double, parsed: ParsedReceipt?) -> ReceiptResult {
-        let planned = plan?.registerTotal ?? total
+        var planned = plan?.registerTotal ?? total
         var learned = 0
         if let parsed {
             let seen = ReceiptParser.observations(from: parsed, catalog: catalogItems)
@@ -242,13 +242,19 @@ final class PlanStore {
                 repriceCurrentPlan()
             }
         }
+        var sum = total
+        var count = 1
         if let i = currentRecordIndex() {
-            history[i].actual = total
-            history[i].store = parsed?.store
+            sum = (history[i].actual ?? 0) + total               // more than one shop? the receipts add up
+            count = (history[i].receipts ?? (history[i].actual == nil ? 0 : 1)) + 1
+            history[i].actual = sum
+            history[i].receipts = count
+            history[i].store = parsed?.store ?? history[i].store
             history[i].finished = Date()
+            planned = history[i].registerPlanned
         }
-        let result = ReceiptResult(store: parsed?.store, date: Date(), planned: planned, actual: total,
-                                   itemsLearned: learned, roast: Roast.line(parsed: parsed, actual: total, planned: planned))
+        let result = ReceiptResult(store: parsed?.store, date: Date(), planned: planned, actual: sum, receipts: count,
+                                   itemsLearned: learned, roast: Roast.line(parsed: parsed, actual: sum, planned: planned))
         lastReceipt = result
         save()
         return result

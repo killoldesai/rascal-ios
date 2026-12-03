@@ -14,6 +14,14 @@ struct ReceiptRevealView: View {
                     header(r)
                     amounts(r)
                     verdict(r)
+                    if r.receipts > 1 {
+                        Text("Adding up \(r.receipts) receipts")
+                            .font(.rascal(14, .heavy)).foregroundStyle(Theme.inkSoft)
+                    } else if r.actual < r.planned * 0.5 {
+                        Text("That's well under the plan. If you shopped in more than one place, add the other receipts and I'll add them up.")
+                            .font(.rascal(14, .semibold)).multilineTextAlignment(.center)
+                            .accessibilityIdentifier("reveal.partial")
+                    }
                     if r.itemsLearned > 0 {
                         Text("Prices updated for \(r.itemsLearned) item\(r.itemsLearned == 1 ? "" : "s")")
                             .font(.rascal(15, .heavy))

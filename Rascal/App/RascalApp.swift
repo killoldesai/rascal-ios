@@ -72,7 +72,7 @@ struct RootView: View {
                           onGrocery: { openGrocery(from: .stash) },
                           onPantry: { step = .pantry },
                           onReceipt: { receiptBack = .stash; step = .receipt },
-                          onWeekComplete: { step = .weekComplete },
+                          onWeekComplete: { store.finishWeek(); step = .weekComplete },
                           onMe: { step = .me })
             case .pantry:
                 PantryView { step = .stash }

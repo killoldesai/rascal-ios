@@ -9,7 +9,8 @@ struct WeekRecord: Codable, Identifiable {
     var dinnerCost: Double       // the plan's cost for the week's dinners
     var registerPlanned: Double  // what the grocery list said you'd pay at the register
     var budget: Double?
-    var actual: Double?          // the receipt total, if there was one
+    var actual: Double?          // the receipt total(s), if there were any
+    var receipts: Int? = nil     // how many receipts make up `actual`
     var store: String?
 
     var underBudget: Bool { budget.map { dinnerCost <= $0 } ?? true }
@@ -22,7 +23,8 @@ struct ReceiptResult {
     let store: String?
     let date: Date
     let planned: Double
-    let actual: Double
+    let actual: Double           // all of this week's receipts added up
+    let receipts: Int
     let itemsLearned: Int
     let roast: String
     var stashed: Double { max(0, planned - actual) }
