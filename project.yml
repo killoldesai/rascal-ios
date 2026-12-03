@@ -27,6 +27,12 @@ targets:
     platform: iOS
     sources:
       - path: Rascal
+      - path: Shared
+    entitlements:
+      path: Supporting/Rascal.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.${RASCAL_BUNDLE_ID}
     info:
       path: Supporting/Rascal-Info.plist
       properties:
@@ -38,6 +44,7 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
+        RascalAppGroup: group.${RASCAL_BUNDLE_ID}
         UIAppFonts:
           - Fredoka-Variable.ttf
           - Nunito-Variable.ttf
@@ -56,12 +63,19 @@ targets:
     platform: iOS
     sources:
       - path: RascalWidget
+      - path: Shared
+    entitlements:
+      path: Supporting/RascalWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.${RASCAL_BUNDLE_ID}
     info:
       path: Supporting/RascalWidget-Info.plist
       properties:
         CFBundleDisplayName: Rascal
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        RascalAppGroup: group.${RASCAL_BUNDLE_ID}
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

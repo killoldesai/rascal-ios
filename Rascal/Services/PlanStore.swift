@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import RascalPlanner
+import WidgetKit
 
 /// Everything worth keeping between launches. Plans are stored as recipe ids and rebuilt on launch,
 /// so a new recipe bundle can never leave a saved week that doesn't match the data.
@@ -66,7 +67,27 @@ final class PlanStore {
 
     // MARK: Saving
 
+    /// Tell the home-screen widget what's cooking next (it reads this from the shared App Group).
+    private func publishSnapshot() {
+        var snap = TonightSnapshot.empty
+        if let plan, !plan.meals.isEmpty {
+            let days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
+            let done = plan.meals.filter { cooked.contains($0.recipeId) }.count
+            snap = TonightSnapshot(planned: true, title: "", day: "", minutes: 0, cost: 0,
+                                   cooked: done, total: plan.meals.count, allDone: nextUp == nil, updated: Date())
+            if let next = nextUp {
+                snap.title = next.meal.title
+                snap.day = days[next.index % days.count]
+                snap.minutes = next.meal.minutes
+                snap.cost = next.meal.cost
+            }
+        }
+        snap.write()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
     func save() {
+        publishSnapshot()
         guard let plan else { return }
         let state = SavedState(household: household, mealIds: plan.meals.map { $0.recipeId },
                                locked: plan.meals.map { $0.locked }, bought: bought.sorted(),
@@ -144,6 +165,7 @@ final class PlanStore {
         household.kids = 0
         household.budget = 70
         household.dinners = 5
+        publishSnapshot()
     }
 
     // MARK: Cooking
