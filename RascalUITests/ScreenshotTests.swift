@@ -192,7 +192,7 @@ final class ScreenshotTests: XCTestCase {
         scrollTo(app.buttons["receipt.sample"], in: app)
         app.buttons["receipt.sample"].tap()
         XCTAssertTrue(app.staticTexts["reveal.title"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["reveal.actual"].label.contains("13.46"))
+        XCTAssertTrue(app.staticTexts["reveal.actual"].label.contains("46.33"))
         XCTAssertTrue(app.staticTexts["reveal.verdict"].label.contains("stashed"))
         snap("23-receipt-reveal")
 

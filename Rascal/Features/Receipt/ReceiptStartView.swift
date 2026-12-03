@@ -161,12 +161,25 @@ struct ReceiptStartView: View {
     ORG YEL ONION 3LB      2.49 F
     GARLIC HEAD            0.79 F
     LG EGGS 12CT           2.89 F
+    GRN CABBAGE            2.49 F
+    BLK BEANS 15OZ         1.19 F
+    BLK BEANS 15OZ         1.19 F
+    BLK BEANS 15OZ         1.19 F
+    LONG GRAIN RICE 5LB    4.49 F
+    CHKN THGH BNLS         7.40 F
+    SMOKED SAUSAGE         3.99 F
+    DICED TOMATOES         1.29 F
+    DICED TOMATOES         1.29 F
     TORTILLA CHIPS         3.29 T
     TORTILLA CHIPS         3.29 T
     LIME                   0.50 F
-    SUBTOTAL              13.25
-    TAX                    0.21
-    TOTAL                 13.46
-    VISA TEND             13.46
+    CARROTS 2LB            1.89 F
+    RED LENTILS 1LB        1.99 F
+    SOUR CREAM 16OZ        2.19 F
+    CORN TORTILLAS 30CT    2.49 F
+    SUBTOTAL              46.33
+    TAX                    0.00
+    TOTAL                 46.33
+    VISA TEND             46.33
     """
 }

@@ -1,0 +1,47 @@
+name: App Store screenshots (iPhone 6.9")
+
+# Captures the raw screens on an iPhone Pro Max simulator with a clean 9:41 status bar.
+# The marketing images are composed from these (see appstore/).
+on:
+  workflow_dispatch:
+
+jobs:
+  capture:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      RASCAL_BUNDLE_ID: ${{ vars.RASCAL_BUNDLE_ID || 'com.example.rascal' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the full recipe library
+        env:
+          BACKEND_READ_TOKEN: ${{ secrets.BACKEND_READ_TOKEN }}
+        run: bash ci/fetch-bundle.sh --require
+      - name: Toolchain
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Boot a Pro Max simulator with a clean status bar
+        id: sim
+        run: |
+          udid=$(python3 ci/pick-simulator.py --max)
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Run the UI tests (they save a screenshot per screen)
+        env:
+          TEST_RUNNER_SCREENSHOT_DIR: ${{ github.workspace }}/screenshots
+        run: |
+          set +e
+          xcodebuild test -project Rascal.xcodeproj -scheme Rascal \
+            -destination "id=${{ steps.sim.outputs.udid }}" CODE_SIGNING_ALLOWED=NO > build-log.txt 2>&1
+          status=$?
+          grep -E "error:|Test Case" build-log.txt
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: appstore-raw-screenshots
+          path: screenshots/
