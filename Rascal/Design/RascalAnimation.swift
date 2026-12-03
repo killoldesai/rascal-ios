@@ -64,10 +64,11 @@ struct RascalAnimation: View {
     var height: CGFloat = 200
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(AppSettings.self) private var settings: AppSettings?
     @State private var start = Date()
 
     private static let args = ProcessInfo.processInfo.arguments
-    private var still: Bool { Self.args.contains("-still") || reduceMotion }
+    private var still: Bool { Self.args.contains("-still") || reduceMotion || (settings?.calmMode ?? false) }
     private var probe: Bool { Self.args.contains("-anim-probe") }
 
     var body: some View {

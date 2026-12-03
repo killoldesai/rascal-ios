@@ -4,12 +4,14 @@ import SwiftUI
 struct RascalApp: App {
     @State private var store = PlanStore()
     @State private var entitlements = Entitlements()
+    @State private var settings = AppSettings()
 
     var body: some Scene {
         WindowGroup {
             RootView(initial: store.plan == nil ? .welcome : .stash)
                 .environment(store)
                 .environment(entitlements)
+                .environment(settings)
                 .task { await entitlements.start() }
         }
     }
@@ -17,7 +19,7 @@ struct RascalApp: App {
 
 /// Welcome -> who's eating -> rules -> plan reveal. After that, home is the Stash.
 struct RootView: View {
-    enum Step: Equatable { case welcome, household, rules, plan, stash, pantry, grocery, recipe(Int), cook(Int) }
+    enum Step: Equatable { case welcome, household, rules, plan, stash, pantry, me, grocery, recipe(Int), cook(Int) }
     @State private var step: Step
     @State private var recipeBack: Step = .plan      // where a recipe's Back button returns to
     @State private var groceryBack: Step = .plan
@@ -50,9 +52,15 @@ struct RootView: View {
             case .welcome:
                 WelcomeView { step = .household }
             case .household:
-                HouseholdView { step = .rules }
+                HouseholdView(onNext: { step = .rules },
+                              onBack: { step = store.plan == nil ? .welcome : .me })
             case .rules:
                 RulesView(onBack: { step = .household }, onPlan: { step = .plan })
+            case .me:
+                MeView(onBack: { step = .stash },
+                       onHousehold: { step = .household },
+                       onRules: { step = .rules },
+                       onStartOver: { store.startOver(); step = .welcome })
             case .plan:
                 PlanView(onBack: { step = store.plan == nil ? .rules : .stash },
                          onGrocery: { openGrocery(from: .plan) },
@@ -62,7 +70,7 @@ struct RootView: View {
                           onWeek: { step = .plan },
                           onGrocery: { openGrocery(from: .stash) },
                           onPantry: { step = .pantry },
-                          onChangeAnswers: { step = .household })
+                          onMe: { step = .me })
             case .pantry:
                 PantryView { step = .stash }
             case .grocery:

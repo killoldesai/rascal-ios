@@ -103,6 +103,20 @@ final class ScreenshotTests: XCTestCase {
         item.tap()
         XCTAssertTrue(app.staticTexts["pantry.count"].label.hasPrefix("1 item"))
         snap("17-pantry-ticked")
+
+        // Me and settings
+        app.buttons["pantry.back"].tap()
+        XCTAssertTrue(app.staticTexts["stash.title"].waitForExistence(timeout: 10))
+        scrollTo(app.buttons["stash.me"], in: app)
+        app.buttons["stash.me"].tap()
+        XCTAssertTrue(app.staticTexts["me.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["me.row.household"].exists)
+        snap("19-me")
+        let calm = app.switches["me.calm"]
+        scrollTo(calm, in: app)
+        calm.tap()
+        XCTAssertEqual(calm.value as? String, "1")
+        snap("20-me-calm")
     }
 
     /// Soft paywall: the first recipe is free, the second recipe and the grocery list ask for Premium,

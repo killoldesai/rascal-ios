@@ -132,6 +132,20 @@ final class PlanStore {
         save()
     }
 
+    /// Wipe everything Rascal keeps on this phone about the household and the week.
+    func startOver() {
+        try? FileManager.default.removeItem(at: Self.stateURL)
+        plan = nil
+        bought = []
+        cooked = []
+        shuffleCount = 0
+        household = Household()
+        household.adults = 2
+        household.kids = 0
+        household.budget = 70
+        household.dinners = 5
+    }
+
     // MARK: Cooking
 
     func markCooked(_ recipeId: String) {

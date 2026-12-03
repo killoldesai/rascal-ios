@@ -5,6 +5,7 @@ import RascalPlanner
 struct HouseholdView: View {
     @Environment(PlanStore.self) private var store
     var onNext: () -> Void
+    var onBack: (() -> Void)? = nil
 
     private let diets: [(id: String, label: String)] = [
         ("anything", "Anything"), ("vegetarian", "Vegetarian"), ("vegan", "Vegan"),
@@ -15,6 +16,11 @@ struct HouseholdView: View {
         @Bindable var store = store
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                if let onBack {
+                    Button("Back", action: onBack)
+                        .font(.rascal(17, .heavy))
+                        .accessibilityIdentifier("household.back")
+                }
                 Text("Who's at the table?")
                     .font(.rascal(32))
                     .accessibilityIdentifier("household.title")

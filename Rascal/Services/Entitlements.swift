@@ -35,6 +35,10 @@ final class Entitlements {
     var message: String?
     var paywall: PaywallReason?
 
+    /// When the current subscription renews or its free trial ends (nil if unknown).
+    struct Renewal { let date: Date; let isTrial: Bool; let isAnnual: Bool }
+    var renewal: Renewal?
+
     private(set) var freeRecipeId: String?
     private(set) var swapsUsed = 0
 
@@ -77,13 +81,20 @@ final class Entitlements {
     func refresh() async {
         guard !stub else { return }
         var active = false
+        var found: Renewal?
         for await result in Transaction.currentEntitlements {
             if case .verified(let t) = result, t.revocationDate == nil,
                t.productID == Self.annualID || t.productID == Self.monthlyID {
                 active = true
+                if let date = t.expirationDate {
+                    var trial = false
+                    if #available(iOS 17.2, *) { trial = t.offerType == .introductory }
+                    found = Renewal(date: date, isTrial: trial, isAnnual: t.productID == Self.annualID)
+                }
             }
         }
         isPremium = active
+        renewal = active ? found : nil
     }
 
     func loadOffers() async {

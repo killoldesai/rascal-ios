@@ -19,6 +19,8 @@ enum Theme {
     static let coralShade = Color(hex: 0xE0663F)
     static let grape = Color(hex: 0x6C5CE7)
     static let grapeShade = Color(hex: 0x4A3DB8)
+    static let lilac = Color(hex: 0xB9A7F7)
+    static let lilacShade = Color(hex: 0x8E7AE0)
     static let night = Color(hex: 0x24324F)
     static let bandana = Color(hex: 0xD6342B)
 }
