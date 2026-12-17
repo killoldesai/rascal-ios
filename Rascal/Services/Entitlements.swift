@@ -213,6 +213,13 @@ final class Entitlements {
         defaults.set(swapsUsed, forKey: "free.swaps")
     }
 
+    /// Undo of a swap gives the free swap back (Premium never counted one).
+    func refundSwap() {
+        guard !isPremium, swapsUsed > 0 else { return }
+        swapsUsed -= 1
+        defaults.set(swapsUsed, forKey: "free.swaps")
+    }
+
     func canUseGrocery() -> Bool {
         if isPremium { return true }
         paywall = .grocery

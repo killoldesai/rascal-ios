@@ -8,6 +8,8 @@ import UserNotifications
 final class AppSettings {
     private(set) var calmMode: Bool
     private(set) var remindersOn: Bool
+    /// The one-time hint on the Plan screen about swapping and locking dinners.
+    private(set) var planHintSeen: Bool
     var reminderMessage: String?
 
     private let defaults = UserDefaults.standard
@@ -16,9 +18,18 @@ final class AppSettings {
         if ProcessInfo.processInfo.arguments.contains("-reset-state") {
             defaults.removeObject(forKey: "settings.calm")
             defaults.removeObject(forKey: "settings.reminders")
+            defaults.removeObject(forKey: "settings.planHintSeen")
         }
         calmMode = defaults.bool(forKey: "settings.calm")
         remindersOn = defaults.bool(forKey: "settings.reminders")
+        // App Store screenshots and animation probes run with -still: no hints in those.
+        planHintSeen = defaults.bool(forKey: "settings.planHintSeen")
+            || ProcessInfo.processInfo.arguments.contains("-still")
+    }
+
+    func markPlanHintSeen() {
+        planHintSeen = true
+        defaults.set(true, forKey: "settings.planHintSeen")
     }
 
     /// Calm mode: Rascal holds still.

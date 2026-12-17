@@ -18,6 +18,22 @@ private struct SavedState: Codable {
     var weekRecordId: UUID? = nil
 }
 
+/// What Undo needs after a swap: the week as it was, and the words for the toast. In memory only.
+struct SwapUndo: Identifiable, Equatable {
+    let id = UUID()
+    let previousPlan: Plan
+    let previousBought: Set<String>
+    let title: String
+    let costChange: Double
+
+    static func == (a: SwapUndo, b: SwapUndo) -> Bool { a.id == b.id }
+
+    var changeText: String {
+        if abs(costChange) < 0.005 { return "Same cost" }
+        return (costChange < 0 ? "Saves $" : "Adds $") + String(format: "%.2f", abs(costChange))
+    }
+}
+
 /// Holds the household's answers and the current week. All planning is on-device and offline.
 @Observable
 final class PlanStore {
@@ -28,6 +44,8 @@ final class PlanStore {
     var bought: Set<String> = []
     /// Recipe ids of dinners marked "I cooked it" this week.
     var cooked: Set<String> = []
+    /// Set by a swap so the Plan screen can offer Undo for a few seconds.
+    private(set) var swapUndo: SwapUndo?
     private var library: Library?
     private var bundle: DataBundle?
     private var shuffleCount: UInt64 = 0
@@ -160,6 +178,7 @@ final class PlanStore {
         bought = []
         cooked = []
         weekRecordId = nil
+        swapUndo = nil
         plan = Planner.planWeek(library, household, seed: 0)
         if ProcessInfo.processInfo.arguments.contains("-stub-cooked-all"), let plan {
             cooked = Set(plan.meals.map { $0.recipeId })            // UI tests: jump to the end of the week
@@ -172,6 +191,7 @@ final class PlanStore {
         guard let library, let current = plan else { return }
         shuffleCount += 1
         bought = []
+        swapUndo = nil
         cooked.formIntersection(current.meals.filter { $0.locked }.map { $0.recipeId })
         plan = Planner.reshuffle(library, household, meals: current.meals, seed: shuffleCount)
         save()
@@ -183,6 +203,7 @@ final class PlanStore {
         plan = nil
         bought = []
         cooked = []
+        swapUndo = nil
         shuffleCount = 0
         history = []
         receiptPrices = [:]
@@ -337,7 +358,10 @@ final class PlanStore {
         guard let current = plan else { return }
         var flags: [String: Bool] = [:]
         for m in current.meals { flags[m.recipeId] = m.locked }
-        if let p = rebuild(ids: current.meals.map { $0.recipeId }, locks: flags) { plan = p }
+        if let p = rebuild(ids: current.meals.map { $0.recipeId }, locks: flags) {
+            swapUndo = nil
+            plan = p
+        }
     }
 
     // MARK: Swap
@@ -356,16 +380,35 @@ final class PlanStore {
         var flags: [String: Bool] = [:]
         for m in current.meals { flags[m.recipeId] = m.locked }
         flags[option.recipeId] = true
+        let before = current
+        let boughtBefore = bought
         if let p = rebuild(ids: ids, locks: flags) {
             bought = []
             plan = p
+            swapUndo = SwapUndo(previousPlan: before, previousBought: boughtBefore,
+                                title: option.title, costChange: option.costChange)
             save()
         }
+    }
+
+    /// Put the week back the way it was before the last swap.
+    func undoSwap() {
+        guard let undo = swapUndo else { return }
+        plan = undo.previousPlan
+        bought = undo.previousBought
+        swapUndo = nil
+        save()
+    }
+
+    /// The toast went away (timed out, or the week changed some other way).
+    func clearSwapUndo() {
+        swapUndo = nil
     }
 
     func toggleLock(_ index: Int) {
         guard var p = plan, p.meals.indices.contains(index) else { return }
         p.meals[index].locked.toggle()
+        swapUndo = nil
         plan = p
         save()
     }
