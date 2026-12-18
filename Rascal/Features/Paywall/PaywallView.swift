@@ -228,6 +228,7 @@ struct PaywallView: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenLabel(name: name, unit: unit, offer: o, save: save))
+        .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(o.isAnnual ? "paywall.offer.annual" : "paywall.offer.monthly")
     }
