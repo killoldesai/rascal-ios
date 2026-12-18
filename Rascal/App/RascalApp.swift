@@ -40,6 +40,19 @@ struct RootView: View {
         step = .recipe(index)
     }
 
+    /// The week is over: record it, and (for a free user) the free first week is used up.
+    private func finishWeek() {
+        store.finishWeek()
+        ent.markFreeWeekDone()
+    }
+
+    /// "Plan next week": free during the first week's life, Premium after it.
+    private func planNextWeek() {
+        guard ent.canPlanNewWeek() else { return }
+        store.makePlan()
+        step = .plan
+    }
+
     private func openGrocery(from origin: Step) {
         guard ent.canUseGrocery() else { return }
         groceryBack = origin
@@ -72,7 +85,7 @@ struct RootView: View {
                           onGrocery: { openGrocery(from: .stash) },
                           onPantry: { step = .pantry },
                           onReceipt: { receiptBack = .stash; step = .receipt },
-                          onWeekComplete: { store.finishWeek(); step = .weekComplete },
+                          onWeekComplete: { finishWeek(); step = .weekComplete },
                           onMe: { step = .me })
             case .pantry:
                 PantryView { step = .stash }
@@ -82,14 +95,14 @@ struct RootView: View {
                 RecipeView(index: index, onBack: { step = recipeBack }, onCook: { step = .cook(index) })
             case .cook(let index):
                 CookView(index: index, onExit: { step = .recipe(index) }, onDone: {
-                    if store.nextUp == nil { store.finishWeek(); step = .weekComplete } else { step = .stash }
+                    if store.nextUp == nil { finishWeek(); step = .weekComplete } else { step = .stash }
                 })
             case .receipt:
                 ReceiptStartView(onBack: { step = receiptBack }, onDone: { step = .receiptReveal })
             case .receiptReveal:
                 ReceiptRevealView { step = .stash }
             case .weekComplete:
-                WeekCompleteView(onNextWeek: { store.makePlan(); step = .plan },
+                WeekCompleteView(onNextWeek: { planNextWeek() },
                                  onReceipt: { receiptBack = .weekComplete; step = .receipt },
                                  onHome: { step = .stash })
             }

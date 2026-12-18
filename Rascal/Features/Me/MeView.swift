@@ -152,11 +152,13 @@ struct MeView: View {
                 .padding(.top, 8)
             } else {
                 Text("RASCAL FREE").font(.rascal(13, .heavy)).foregroundStyle(Color(hex: 0xFFE28A))
-                Text("One recipe and one swap are free")
+                Text(ent.freeWeekDone ? "Your free week is done" : "Your first week is free")
                     .font(.rascal(17, .heavy))
-                Text("Premium unlocks every recipe, unlimited swaps and the grocery list.")
+                Text(ent.freeWeekDone
+                     ? "Premium plans every new week and unlocks every recipe, swap and the grocery list."
+                     : "Premium keeps the weeks coming: a fresh plan every week, with every recipe, swap and the grocery list.")
                     .font(.rascal(14, .semibold)).foregroundStyle(Color(hex: 0xD6DBE6))
-                Button("See Premium") { ent.paywall = .recipes }
+                Button("See Premium") { ent.paywall = .nextWeek }
                     .accessibilityIdentifier("me.premium")
                     .subscriptionButton(filled: true)
                     .padding(.top, 8)
@@ -215,6 +217,14 @@ struct MeView: View {
                 .font(.rascal(15, .heavy))
                 .foregroundStyle(Theme.ink)
                 .accessibilityIdentifier("me.startover")
+            HStack(spacing: 22) {
+                Link("Terms of Use", destination: Links.terms)
+                    .accessibilityIdentifier("me.terms")
+                Link("Privacy Policy", destination: Links.privacy)
+                    .accessibilityIdentifier("me.privacy")
+            }
+            .font(.rascal(14, .heavy))
+            .foregroundStyle(Theme.ink)
             Text(versionText)
                 .font(.rascal(12, .semibold))
                 .foregroundStyle(Theme.ink.opacity(0.7))

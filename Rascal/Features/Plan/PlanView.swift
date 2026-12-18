@@ -50,7 +50,7 @@ struct PlanView: View {
                     Button("Grocery list", action: onGrocery)
                         .buttonStyle(ChunkyButtonStyle(fill: Theme.mint, shade: Theme.mintShade))
                         .accessibilityIdentifier("plan.grocery")
-                    Button("Reshuffle the unlocked") { store.reshuffle() }
+                    Button("Reshuffle the unlocked") { if ent.canPlanNewWeek() { store.reshuffle() } }
                         .buttonStyle(ChunkyButtonStyle(shade: Theme.grapeShade))
                         .accessibilityIdentifier("plan.reshuffle")
                 }

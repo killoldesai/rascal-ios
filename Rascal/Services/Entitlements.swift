@@ -5,7 +5,7 @@ import UserNotifications
 
 /// Why the paywall is showing (it never appears before the first plan exists).
 enum PaywallReason: String, Identifiable {
-    case recipes, grocery, swaps
+    case recipes, grocery, swaps, nextWeek
     var id: String { rawValue }
 }
 
@@ -14,14 +14,16 @@ struct PremiumOffer: Identifiable {
     let id: String
     let isAnnual: Bool
     let price: String          // "$34.99", straight from the App Store
-    let perWeek: String?       // "$0.67" for the annual plan
+    let amount: Decimal        // 34.99, for the "Save N%" comparison
+    let perWeek: String?       // "$0.67" for the annual plan, "$1.84" for the monthly one
     let trialDays: Int?        // 7, only if this Apple ID is eligible for the free trial
     fileprivate let product: Product?
 }
 
 /// Premium status and the soft paywall rules.
-/// Free: onboarding, a planned week with its price, one full recipe, one swap.
-/// Premium: every recipe, unlimited swaps, the grocery list.
+/// Free: the whole first week (planning, every recipe, swaps, the grocery list, receipts).
+/// Premium: every week after that. Once the first week is finished, a free user can still open the week they
+/// have, but planning another week asks for Premium (and the old one-recipe, one-swap limits apply).
 @MainActor
 @Observable
 final class Entitlements {
@@ -41,6 +43,9 @@ final class Entitlements {
 
     private(set) var freeRecipeId: String?
     private(set) var swapsUsed = 0
+    /// True once the first week has been finished. Survives "Start over" on purpose, so it can't be reset for
+    /// more free weeks. Reinstalling the app resets it (accepted).
+    private(set) var freeWeekDone = false
 
     /// UI tests: `-stub-store` fakes the App Store (purchase succeeds), `-stub-premium` starts premium.
     private let stub: Bool
@@ -53,7 +58,9 @@ final class Entitlements {
         if args.contains("-reset-state") {
             defaults.removeObject(forKey: "free.recipe")
             defaults.removeObject(forKey: "free.swaps")
+            defaults.removeObject(forKey: "free.weekDone")
         }
+        freeWeekDone = defaults.bool(forKey: "free.weekDone") || args.contains("-stub-free-week-done")
         freeRecipeId = defaults.string(forKey: "free.recipe")
         swapsUsed = defaults.integer(forKey: "free.swaps")
         if args.contains("-stub-premium") { isPremium = true }
@@ -63,8 +70,8 @@ final class Entitlements {
     func start() async {
         if stub {
             offers = [
-                PremiumOffer(id: Self.annualID, isAnnual: true, price: "$34.99", perWeek: "$0.67", trialDays: 7, product: nil),
-                PremiumOffer(id: Self.monthlyID, isAnnual: false, price: "$7.99", perWeek: nil, trialDays: nil, product: nil),
+                PremiumOffer(id: Self.annualID, isAnnual: true, price: "$34.99", amount: 34.99, perWeek: "$0.67", trialDays: 7, product: nil),
+                PremiumOffer(id: Self.monthlyID, isAnnual: false, price: "$7.99", amount: 7.99, perWeek: "$1.84", trialDays: nil, product: nil),
             ]
             return
         }
@@ -115,9 +122,9 @@ final class Entitlements {
                     @unknown default: trial = nil
                     }
                 }
-                let perWeek = isAnnual ? p.priceFormatStyle.format(p.price / 52) : nil
-                out.append(PremiumOffer(id: p.id, isAnnual: isAnnual, price: p.displayPrice, perWeek: perWeek,
-                                        trialDays: trial, product: p))
+                let perWeek = p.priceFormatStyle.format(isAnnual ? p.price / 52 : p.price * 12 / 52)
+                out.append(PremiumOffer(id: p.id, isAnnual: isAnnual, price: p.displayPrice, amount: p.price,
+                                        perWeek: perWeek, trialDays: trial, product: p))
             }
             offers = out
             loadFailed = out.isEmpty
@@ -126,7 +133,19 @@ final class Entitlements {
         }
     }
 
-    func purchase(_ offer: PremiumOffer) async {
+    /// How much cheaper the annual plan is than twelve monthly payments, rounded down so it never overstates.
+    var savePercent: Int? {
+        guard let a = offers.first(where: { $0.isAnnual }), let m = offers.first(where: { !$0.isAnnual }),
+              m.amount > 0 else { return nil }
+        let yearOfMonths = m.amount * 12
+        guard yearOfMonths > a.amount else { return nil }
+        let fraction = NSDecimalNumber(decimal: (yearOfMonths - a.amount) / yearOfMonths).doubleValue
+        let percent = Int((fraction * 100).rounded(.down))
+        return percent >= 5 ? percent : nil
+    }
+
+    /// `remind`: schedule the "your trial ends tomorrow" notification (the paywall's toggle).
+    func purchase(_ offer: PremiumOffer, remind: Bool = true) async {
         message = nil
         if stub {
             isPremium = true
@@ -144,7 +163,7 @@ final class Entitlements {
                     await refresh()
                     if isPremium {
                         paywall = nil
-                        if let days = offer.trialDays { await scheduleTrialReminder(days: days, price: offer.price) }
+                        if remind, let days = offer.trialDays { await scheduleTrialReminder(days: days, price: offer.price) }
                     }
                 } else {
                     message = "We couldn't verify that purchase. Please try again."
@@ -187,9 +206,23 @@ final class Entitlements {
 
     // MARK: Soft paywall rules
 
-    /// The first recipe opened is free; any other one needs Premium.
+    /// The first week is free. Called when the week is finished (cooked, or marked done).
+    func markFreeWeekDone() {
+        guard !isPremium, !freeWeekDone else { return }
+        freeWeekDone = true
+        defaults.set(true, forKey: "free.weekDone")
+    }
+
+    /// Planning another week (next week, a reshuffle after the first week, new answers on a finished week).
+    func canPlanNewWeek() -> Bool {
+        if isPremium || !freeWeekDone { return true }
+        paywall = .nextWeek
+        return false
+    }
+
+    /// After the free week: the first recipe opened is free; any other one needs Premium.
     func tryOpenRecipe(_ id: String) -> Bool {
-        if isPremium { return true }
+        if isPremium || !freeWeekDone { return true }
         if freeRecipeId == nil {
             freeRecipeId = id
             defaults.set(id, forKey: "free.recipe")
@@ -202,26 +235,26 @@ final class Entitlements {
 
     /// One swap is free.
     func canSwap() -> Bool {
-        if isPremium || swapsUsed < 1 { return true }
+        if isPremium || !freeWeekDone || swapsUsed < 1 { return true }
         paywall = .swaps
         return false
     }
 
     func recordSwap() {
-        guard !isPremium else { return }
+        guard !isPremium, freeWeekDone else { return }
         swapsUsed += 1
         defaults.set(swapsUsed, forKey: "free.swaps")
     }
 
     /// Undo of a swap gives the free swap back (Premium never counted one).
     func refundSwap() {
-        guard !isPremium, swapsUsed > 0 else { return }
+        guard !isPremium, freeWeekDone, swapsUsed > 0 else { return }
         swapsUsed -= 1
         defaults.set(swapsUsed, forKey: "free.swaps")
     }
 
     func canUseGrocery() -> Bool {
-        if isPremium { return true }
+        if isPremium || !freeWeekDone { return true }
         paywall = .grocery
         return false
     }

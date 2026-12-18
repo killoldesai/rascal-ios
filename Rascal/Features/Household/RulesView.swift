@@ -4,6 +4,7 @@ import RascalPlanner
 /// Hard rules for the week: what must never appear, what they'd rather skip, and what the kitchen can do.
 struct RulesView: View {
     @Environment(PlanStore.self) private var store
+    @Environment(Entitlements.self) private var ent
     var onBack: () -> Void
     var onPlan: () -> Void
 
@@ -67,6 +68,7 @@ struct RulesView: View {
                         .foregroundStyle(.white.opacity(0.85))
 
                     Button("Plan my week") {
+                        guard ent.canPlanNewWeek() else { return }      // after the free first week this asks for Premium
                         store.makePlan()
                         onPlan()
                     }

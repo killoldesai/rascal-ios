@@ -132,12 +132,12 @@ final class ScreenshotTests: XCTestCase {
         snap("20-me-calm")
     }
 
-    /// Soft paywall: the first recipe is free, the second recipe and the grocery list ask for Premium,
-    /// and a (stubbed) purchase unlocks them.
+    /// Soft paywall: the whole first week is free (every recipe, the grocery list). Finishing it and asking for
+    /// the next week shows the paywall; a (stubbed) purchase unlocks planning.
     @MainActor
     func testPaywallGates() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset-state", "-stub-store", "-still"]
+        app.launchArguments = ["-reset-state", "-stub-store", "-stub-cooked-all", "-still"]
         app.launch()
         XCTAssertTrue(app.buttons["welcome.go"].waitForExistence(timeout: 15))
         app.buttons["welcome.go"].tap()
@@ -149,29 +149,77 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["rules.plan"].tap()
         XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
 
-        app.buttons["plan.open.0"].tap()                      // the first recipe is free
+        // Week 1 is free: a second recipe and the grocery list open without a paywall.
+        app.buttons["plan.open.0"].tap()
         XCTAssertTrue(app.staticTexts["recipe.title"].waitForExistence(timeout: 10))
         app.buttons["recipe.back"].tap()
         XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 10))
+        app.buttons["plan.open.1"].tap()
+        XCTAssertTrue(app.staticTexts["recipe.title"].waitForExistence(timeout: 10))
+        app.buttons["recipe.back"].tap()
+        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 10))
+        app.buttons["plan.grocery"].tap()
+        XCTAssertTrue(app.staticTexts["grocery.title"].waitForExistence(timeout: 10))
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 10))
 
-        app.buttons["plan.open.1"].tap()                      // a second one is not
+        // Finish the week (-stub-cooked-all) and ask for the next one.
+        app.buttons["Back"].firstMatch.tap()                       // plan -> home
+        XCTAssertTrue(app.staticTexts["stash.title"].waitForExistence(timeout: 10))
+        scrollTo(app.buttons["stash.weekdone"], in: app)
+        app.buttons["stash.weekdone"].tap()
+        XCTAssertTrue(app.staticTexts["week.title"].waitForExistence(timeout: 10))
+        app.buttons["week.next"].tap()
         XCTAssertTrue(app.staticTexts["paywall.title"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["paywall.start"].exists)
+        XCTAssertTrue(app.staticTexts["paywall.subline"].exists)
+        XCTAssertTrue(app.buttons["paywall.offer.annual"].label.contains("save 63 percent"),
+                      "annual label was: \(app.buttons["paywall.offer.annual"].label)")
+        XCTAssertTrue(app.descendants(matching: .any)["paywall.timeline"].exists)
+        XCTAssertEqual(app.switches["paywall.remind"].value as? String, "1")
         snap("11-paywall")
         app.buttons["paywall.howtocancel"].tap()
         XCTAssertTrue(app.staticTexts["cancel.title"].waitForExistence(timeout: 10))
         snap("12-how-to-cancel")
-        app.buttons["cancel.close"].tap()                      // close the cancel sheet
+        app.buttons["cancel.close"].tap()                          // close the cancel sheet
         XCTAssertTrue(app.buttons["paywall.later"].waitForExistence(timeout: 10))
+        // Terms and Privacy are on the paywall (scroll to them: they sit at the bottom).
+        scrollTo(app.links["paywall.privacy"], in: app)
+        XCTAssertTrue(app.links["paywall.terms"].exists)
+        XCTAssertTrue(app.links["paywall.privacy"].exists)
+        scrollToTop(app)
         app.buttons["paywall.later"].tap()
-        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["week.title"].waitForExistence(timeout: 10))   // still on the finished week
 
-        app.buttons["plan.grocery"].tap()                     // the grocery list needs Premium too
+        app.buttons["week.next"].tap()                             // ask again, then buy (stubbed)
         XCTAssertTrue(app.buttons["paywall.start"].waitForExistence(timeout: 10))
-        app.buttons["paywall.start"].tap()                    // stubbed purchase
+        app.buttons["paywall.start"].tap()
         XCTAssertTrue(app.staticTexts["paywall.title"].waitForNonExistence(timeout: 10))
-        app.buttons["plan.grocery"].tap()
-        XCTAssertTrue(app.staticTexts["grocery.title"].waitForExistence(timeout: 10))
+        app.buttons["week.next"].tap()
+        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))      // the next week is planned
+    }
+
+    /// After the free week, planning again (here: new answers on first run, as after "Start over") asks for Premium.
+    @MainActor
+    func testPlanningAfterTheFreeWeekAsksForPremium() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset-state", "-stub-store", "-stub-free-week-done", "-still"]
+        app.launch()
+        XCTAssertTrue(app.buttons["welcome.go"].waitForExistence(timeout: 15))
+        app.buttons["welcome.go"].tap()
+        XCTAssertTrue(app.staticTexts["household.title"].waitForExistence(timeout: 15))
+        scrollTo(app.buttons["household.next"], in: app)
+        app.buttons["household.next"].tap()
+        XCTAssertTrue(app.staticTexts["rules.title"].waitForExistence(timeout: 10))
+        scrollTo(app.buttons["rules.plan"], in: app)
+        app.buttons["rules.plan"].tap()
+        XCTAssertTrue(app.staticTexts["paywall.title"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["plan.title"].exists)
+        app.buttons["paywall.start"].tap()                         // stubbed purchase
+        XCTAssertTrue(app.staticTexts["paywall.title"].waitForNonExistence(timeout: 10))
+        scrollTo(app.buttons["rules.plan"], in: app)
+        app.buttons["rules.plan"].tap()
+        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
     }
 
     /// The end of the week: "how the week went", then a receipt (a sample one, as CI has no camera or photos)
@@ -271,6 +319,11 @@ final class ScreenshotTests: XCTestCase {
     }
 
     /// Swipes up until the element is on screen (long screens scroll; lazy grids only build what is visible).
+    @MainActor
+    private func scrollToTop(_ app: XCUIApplication) {
+        for _ in 0..<4 { app.swipeDown() }
+    }
+
     @MainActor
     private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
         var tries = 0
