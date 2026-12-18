@@ -184,9 +184,11 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["cancel.close"].tap()                          // close the cancel sheet
         XCTAssertTrue(app.buttons["paywall.later"].waitForExistence(timeout: 10))
         // Terms and Privacy are on the paywall (scroll to them: they sit at the bottom).
-        scrollTo(app.links["paywall.privacy"], in: app)
-        XCTAssertTrue(app.links["paywall.terms"].exists)
-        XCTAssertTrue(app.links["paywall.privacy"].exists)
+        let terms = app.descendants(matching: .any)["paywall.terms"]
+        let privacy = app.descendants(matching: .any)["paywall.privacy"]
+        scrollTo(privacy, in: app)
+        XCTAssertTrue(terms.exists, "terms link missing")
+        XCTAssertTrue(privacy.exists, "privacy link missing")
         scrollToTop(app)
         app.buttons["paywall.later"].tap()
         XCTAssertTrue(app.staticTexts["week.title"].waitForExistence(timeout: 10))   // still on the finished week

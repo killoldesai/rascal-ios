@@ -58,7 +58,7 @@ struct PaywallView: View {
                         .accessibilityIdentifier("paywall.later")
                 }
 
-                RascalAnimation(loop: "holding-sign", height: 150)
+                RascalAnimation(loop: "holding-sign", height: 120)
 
                 VStack(spacing: 4) {
                     Text("Rascal Premium")
@@ -93,18 +93,6 @@ struct PaywallView: View {
                         trialBlock(days: days, price: c.price)
                     }
 
-                    Button {
-                        if let chosen { Task { await ent.purchase(chosen, remind: remindMe) } }
-                    } label: {
-                        Text(ent.purchasing ? "One moment…" : buttonTitle)
-                    }
-                    .buttonStyle(ChunkyButtonStyle(fill: Theme.sunshine, shade: Theme.sunshineShade))
-                    .disabled(ent.purchasing || chosen == nil)
-                    .accessibilityIdentifier("paywall.start")
-
-                    Text(chosen?.trialDays != nil ? "Nothing is charged today. Cancel anytime." : "Cancel anytime.")
-                        .font(.rascal(14, .heavy))
-                        .accessibilityIdentifier("paywall.reassure")
                 }
 
                 if let message = ent.message {
@@ -136,10 +124,35 @@ struct PaywallView: View {
             .padding(.horizontal, 24)
             .padding(.top, 10)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !ent.offers.isEmpty { ctaBar }
+        }
         .foregroundStyle(.white)
         .background(Theme.teal.ignoresSafeArea())
         .sheet(isPresented: $showCancelHelp) { CancelHelpView() }
         .task { if ent.offers.isEmpty { await ent.loadOffers() } }
+    }
+
+    /// The main button stays on screen while the rest scrolls.
+    private var ctaBar: some View {
+        VStack(spacing: 8) {
+            Button {
+                if let chosen { Task { await ent.purchase(chosen, remind: remindMe) } }
+            } label: {
+                Text(ent.purchasing ? "One moment…" : buttonTitle)
+            }
+            .buttonStyle(ChunkyButtonStyle(fill: Theme.sunshine, shade: Theme.sunshineShade))
+            .disabled(ent.purchasing || chosen == nil)
+            .accessibilityIdentifier("paywall.start")
+
+            Text(chosen?.trialDays != nil ? "Nothing is charged today. Cancel anytime." : "Cancel anytime.")
+                .font(.rascal(14, .heavy))
+                .accessibilityIdentifier("paywall.reassure")
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .background(Theme.teal.shadow(.drop(color: .black.opacity(0.12), radius: 6, y: -2)))
     }
 
     private var buttonTitle: String {
