@@ -255,7 +255,9 @@ struct PlanView: View {
         .accessibilityIdentifier("plan.toast")
         .task(id: undo.id) {
             AccessibilityNotification.Announcement("Swapped to \(undo.title). \(undo.changeText). Undo is available.").post()
-            try? await Task.sleep(for: .seconds(5))
+            // UI tests on slow CI runners pass -long-toast so Undo is still there when they look for it.
+            let seconds = ProcessInfo.processInfo.arguments.contains("-long-toast") ? 25 : 5
+            try? await Task.sleep(for: .seconds(seconds))
             if store.swapUndo?.id == undo.id { store.clearSwapUndo() }
         }
     }

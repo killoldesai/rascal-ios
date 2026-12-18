@@ -191,8 +191,13 @@ final class ScreenshotTests: XCTestCase {
         scrollTo(privacy, in: app)
         XCTAssertTrue(terms.exists, "terms link missing")
         XCTAssertTrue(privacy.exists, "privacy link missing")
-        scrollToTop(app)
-        app.buttons["paywall.later"].tap()
+        // Back up to "Maybe later". Swiping down at the top would close the sheet, which is fine too.
+        var tries = 0
+        while app.buttons["paywall.later"].exists && !app.buttons["paywall.later"].isHittable && tries < 6 {
+            app.swipeDown()
+            tries += 1
+        }
+        if app.buttons["paywall.later"].exists { app.buttons["paywall.later"].tap() }
         XCTAssertTrue(app.staticTexts["week.title"].waitForExistence(timeout: 10))   // still on the finished week
 
         app.buttons["week.next"].tap()                             // ask again, then buy (stubbed)
@@ -299,11 +304,6 @@ final class ScreenshotTests: XCTestCase {
     }
 
     /// Swipes up until the element is on screen (long screens scroll; lazy grids only build what is visible).
-    @MainActor
-    private func scrollToTop(_ app: XCUIApplication) {
-        for _ in 0..<4 { app.swipeDown() }
-    }
-
     @MainActor
     private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
         var tries = 0
