@@ -43,6 +43,7 @@ struct PlanView: View {
                 if let undo = store.swapUndo {
                     swapToast(undo)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .padding(.top, 6)
                         .padding(.bottom, 10)
                 }
                 VStack(spacing: 12) {
@@ -106,26 +107,26 @@ struct PlanView: View {
 
     private func summary(_ plan: Plan) -> some View {
         let meter = BudgetMeter(low: plan.weekLow, mid: plan.weekMid, high: plan.weekHigh, budget: plan.budget)
-        return VStack(spacing: 4) {
+        return VStack(spacing: 2) {
             Text("$\(Int(plan.weekLow.rounded()))–$\(Int(plan.weekHigh.rounded()))")
                 .font(.rascal(40))
                 .accessibilityIdentifier("plan.cost")
             if let meter {
                 BudgetMeterView(meter: meter, budget: plan.budget ?? 0, animated: animated)
-                    .padding(.top, 6)
-                    .padding(.bottom, 4)
+                    .padding(.top, 2)
+                    .padding(.bottom, 2)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(meter.spokenSummary(low: plan.weekLow, high: plan.weekHigh))
                     .accessibilityIdentifier("plan.meter")
             }
-            VStack(spacing: 2) {
-                Text("Shop once: $\(Int(plan.registerTotal.rounded())) at the register")
-                Text("$\(Int(plan.stockUp.rounded())) of it is stock-up you'll use again")
-            }
-            .font(.rascal(14, .semibold))
-            .foregroundStyle(Theme.inkSoft)
+            Text("Shop once: $\(Int(plan.registerTotal.rounded())) at the register ($\(Int(plan.stockUp.rounded())) stock-up)")
+                .font(.rascal(14, .semibold))
+                .foregroundStyle(Theme.inkSoft)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
-        .padding(18)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.white))
     }
@@ -216,7 +217,7 @@ struct PlanView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Swapped to \(undo.title)")
                     .font(.rascal(15, .heavy))
-                    .lineLimit(2)
+                    .lineLimit(1)
                 Text(undo.changeText)
                     .font(.rascal(13, .semibold))
                     .foregroundStyle(.white.opacity(0.85))
