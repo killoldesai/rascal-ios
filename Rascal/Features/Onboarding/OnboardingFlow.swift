@@ -27,12 +27,22 @@ struct OnboardingFlow: View {
         } else {
             VStack(spacing: 0) {
                 header
-                ScrollView {
-                    content
+                GeometryReader { geo in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            content
+                            if let loop = mascotLoop {
+                                Spacer(minLength: 16)
+                                RascalAnimation(loop: loop, height: 190)
+                                    .id(loop)
+                                    .frame(maxWidth: .infinity)
+                            }
+                        }
                         .padding(.horizontal, 24)
                         .padding(.top, 10)
-                        .padding(.bottom, 16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.bottom, 8)
+                        .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .topLeading)
+                    }
                 }
                 .id(page)
                 .transition(calm ? .opacity : .asymmetric(
@@ -59,6 +69,18 @@ struct OnboardingFlow: View {
     }
 
     private var foreground: Color { page == .allergies ? .white : Theme.ink }
+
+    /// Rascal fills the empty space on the short screens and reacts a little to the answers.
+    private var mascotLoop: String? {
+        switch page {
+        case .budget:
+            let budget = store.household.budget ?? 70
+            return budget <= 45 ? "shocked-receipt" : (budget >= 120 ? "happy-dance" : "idle")
+        case .table: return "cooking"
+        case .diet: return "belly-pat"
+        case .allergies, .extras: return nil
+        }
+    }
 
     // MARK: Header and footer
 
