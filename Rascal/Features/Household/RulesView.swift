@@ -8,24 +8,9 @@ struct RulesView: View {
     var onBack: () -> Void
     var onPlan: () -> Void
 
-    /// Planner allergen ids, as the recipe data uses them.
-    private let allergies: [(id: String, label: String)] = [
-        ("peanut", "Peanuts"), ("tree_nut", "Tree nuts"), ("milk", "Milk"), ("egg", "Eggs"),
-        ("wheat", "Wheat"), ("soy", "Soy"), ("fish", "Fish"), ("shellfish", "Shellfish"), ("sesame", "Sesame"),
-    ]
-
-    /// Common "no thanks" ingredients (catalog ids).
-    private let dislikes: [(id: String, label: String)] = [
-        ("mushroom", "Mushrooms"), ("cilantro", "Cilantro"), ("olives", "Olives"), ("eggplant", "Eggplant"),
-        ("tofu_firm", "Tofu"), ("kale", "Kale"), ("jalapeno", "Spicy peppers"), ("avocado", "Avocado"),
-        ("bell_pepper", "Bell peppers"), ("canned_tuna", "Canned tuna"), ("shrimp", "Shrimp"),
-        ("coconut_milk", "Coconut milk"), ("feta", "Feta"), ("bacon", "Bacon"),
-    ]
-
-    private let equipment: [(id: String, label: String)] = [
-        ("stovetop", "Stovetop"), ("oven", "Oven"), ("microwave", "Microwave"),
-        ("air_fryer", "Air fryer"), ("slow_cooker", "Slow cooker"), ("rice_cooker", "Rice cooker"),
-    ]
+    private let allergies = HouseholdOptions.allergies
+    private let dislikes = HouseholdOptions.dislikes
+    private let equipment = HouseholdOptions.equipment
 
     var body: some View {
         @Bindable var store = store

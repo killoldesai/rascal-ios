@@ -46,6 +46,8 @@ final class PlanStore {
     var cooked: Set<String> = []
     /// Set by a swap so the Plan screen can offer Undo for a few seconds.
     private(set) var swapUndo: SwapUndo?
+    /// True right after onboarding planned the first week, so the Plan screen can play its reveal once.
+    var justPlanned = false
     private var library: Library?
     private var bundle: DataBundle?
     private var shuffleCount: UInt64 = 0

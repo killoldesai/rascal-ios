@@ -19,18 +19,28 @@ final class ScreenshotTests: XCTestCase {
         snap("01-welcome")
 
         app.buttons["welcome.go"].tap()
-        XCTAssertTrue(app.staticTexts["household.title"].waitForExistence(timeout: 10))
-        snap("02-household")
+        XCTAssertTrue(app.staticTexts["onb.budget.title"].waitForExistence(timeout: 10))
+        snap("02-household")                                      // the budget question
 
-        app.buttons["household.next"].tap()
-        XCTAssertTrue(app.staticTexts["rules.title"].waitForExistence(timeout: 10))
-        app.buttons["rules.allergy.peanut"].tap()
-        app.buttons["rules.dislike.mushroom"].tap()
-        scrollTo(app.buttons["rules.equip.air_fryer"], in: app)
-        app.buttons["rules.equip.air_fryer"].tap()
-        snap("02b-rules")
-        scrollTo(app.buttons["rules.plan"], in: app)
-        app.buttons["rules.plan"].tap()
+        app.buttons["onb.next"].tap()
+        XCTAssertTrue(app.staticTexts["onb.table.title"].waitForExistence(timeout: 10))
+        snap("02a-table")
+        app.buttons["onb.next"].tap()
+        XCTAssertTrue(app.staticTexts["onb.diet.title"].waitForExistence(timeout: 10))
+        snap("02a-diet")
+        app.buttons["onb.next"].tap()
+        XCTAssertTrue(app.staticTexts["onb.allergy.title"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["onb.next"].isEnabled)          // allergies must be answered
+        app.buttons["onb.allergy.peanut"].tap()
+        XCTAssertTrue(app.buttons["onb.next"].isEnabled)
+        snap("02c-allergies")
+        app.buttons["onb.next"].tap()
+        XCTAssertTrue(app.staticTexts["onb.extras.title"].waitForExistence(timeout: 10))
+        app.buttons["onb.dislike.mushroom"].tap()
+        scrollTo(app.buttons["onb.equip.air_fryer"], in: app)
+        app.buttons["onb.equip.air_fryer"].tap()
+        snap("02b-rules")                                          // dislikes and kitchen (the App Store "No oven?" shot)
+        app.buttons["onb.next"].tap()
         XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["plan.cost"].exists)
         XCTAssertTrue(app.otherElements["plan.meal.0"].waitForExistence(timeout: 5)
@@ -139,15 +149,7 @@ final class ScreenshotTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-reset-state", "-stub-store", "-stub-cooked-all", "-still"]
         app.launch()
-        XCTAssertTrue(app.buttons["welcome.go"].waitForExistence(timeout: 15))
-        app.buttons["welcome.go"].tap()
-        XCTAssertTrue(app.staticTexts["household.title"].waitForExistence(timeout: 15))
-        scrollTo(app.buttons["household.next"], in: app)
-        app.buttons["household.next"].tap()
-        XCTAssertTrue(app.staticTexts["rules.title"].waitForExistence(timeout: 10))
-        scrollTo(app.buttons["rules.plan"], in: app)
-        app.buttons["rules.plan"].tap()
-        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
+        finishOnboarding(app)
 
         // Week 1 is free: a second recipe and the grocery list open without a paywall.
         app.buttons["plan.open.0"].tap()
@@ -207,20 +209,12 @@ final class ScreenshotTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-reset-state", "-stub-store", "-stub-free-week-done", "-still"]
         app.launch()
-        XCTAssertTrue(app.buttons["welcome.go"].waitForExistence(timeout: 15))
-        app.buttons["welcome.go"].tap()
-        XCTAssertTrue(app.staticTexts["household.title"].waitForExistence(timeout: 15))
-        scrollTo(app.buttons["household.next"], in: app)
-        app.buttons["household.next"].tap()
-        XCTAssertTrue(app.staticTexts["rules.title"].waitForExistence(timeout: 10))
-        scrollTo(app.buttons["rules.plan"], in: app)
-        app.buttons["rules.plan"].tap()
+        answerOnboarding(app)
         XCTAssertTrue(app.staticTexts["paywall.title"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["plan.title"].exists)
         app.buttons["paywall.start"].tap()                         // stubbed purchase
         XCTAssertTrue(app.staticTexts["paywall.title"].waitForNonExistence(timeout: 10))
-        scrollTo(app.buttons["rules.plan"], in: app)
-        app.buttons["rules.plan"].tap()
+        app.buttons["onb.next"].tap()                              // still on the last question
         XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
     }
 
@@ -231,15 +225,7 @@ final class ScreenshotTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-reset-state", "-stub-premium", "-stub-receipt", "-stub-cooked-all", "-still"]
         app.launch()
-        XCTAssertTrue(app.buttons["welcome.go"].waitForExistence(timeout: 15))
-        app.buttons["welcome.go"].tap()
-        XCTAssertTrue(app.staticTexts["household.title"].waitForExistence(timeout: 15))
-        scrollTo(app.buttons["household.next"], in: app)
-        app.buttons["household.next"].tap()
-        XCTAssertTrue(app.staticTexts["rules.title"].waitForExistence(timeout: 10))
-        scrollTo(app.buttons["rules.plan"], in: app)
-        app.buttons["rules.plan"].tap()
-        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
+        finishOnboarding(app)
         app.buttons["Back"].firstMatch.tap()                      // plan -> home
         XCTAssertTrue(app.staticTexts["stash.title"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["stash.alldone"].waitForExistence(timeout: 5))
@@ -292,15 +278,7 @@ final class ScreenshotTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-reset-state", "-still"]
         app.launch()
-        XCTAssertTrue(app.buttons["welcome.go"].waitForExistence(timeout: 15))
-        app.buttons["welcome.go"].tap()
-        XCTAssertTrue(app.staticTexts["household.title"].waitForExistence(timeout: 15))
-        scrollTo(app.buttons["household.next"], in: app)
-        app.buttons["household.next"].tap()
-        XCTAssertTrue(app.staticTexts["rules.title"].waitForExistence(timeout: 10))
-        scrollTo(app.buttons["rules.plan"], in: app)
-        app.buttons["rules.plan"].tap()
-        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
+        finishOnboarding(app)
 
         let firstTitle = app.buttons["plan.open.0"].label
         let lock = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lock '")).firstMatch

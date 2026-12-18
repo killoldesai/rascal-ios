@@ -7,10 +7,7 @@ struct HouseholdView: View {
     var onNext: () -> Void
     var onBack: (() -> Void)? = nil
 
-    private let diets: [(id: String, label: String)] = [
-        ("anything", "Anything"), ("vegetarian", "Vegetarian"), ("vegan", "Vegan"),
-        ("pescatarian", "Pescatarian"), ("gluten_free", "Gluten-free"), ("dairy_free", "Dairy-free"),
-    ]
+    private let diets = HouseholdOptions.diets
 
     var body: some View {
         @Bindable var store = store
@@ -93,6 +90,7 @@ struct HouseholdView: View {
 struct FlowChips: View {
     let items: [String]
     let selected: String
+    var idPrefix: String? = nil
     let onPick: (String) -> Void
 
     var body: some View {
@@ -106,6 +104,8 @@ struct FlowChips: View {
                         .foregroundStyle(item == selected ? .white : Theme.ink)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier(idPrefix.map { "\($0).\(item.lowercased().replacingOccurrences(of: " ", with: "-"))" } ?? "")
+                .accessibilityAddTraits(item == selected ? .isSelected : [])
             }
         }
     }

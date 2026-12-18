@@ -9,18 +9,7 @@ final class PlanScreenTests: XCTestCase {
     @MainActor
     private func openPlan(_ app: XCUIApplication) {
         app.launch()
-        XCTAssertTrue(app.buttons["welcome.go"].waitForExistence(timeout: 15))
-        app.buttons["welcome.go"].tap()
-        XCTAssertTrue(app.staticTexts["household.title"].waitForExistence(timeout: 10))
-        app.buttons["household.next"].tap()
-        XCTAssertTrue(app.staticTexts["rules.title"].waitForExistence(timeout: 10))
-        var tries = 0
-        while !(app.buttons["rules.plan"].exists && app.buttons["rules.plan"].isHittable) && tries < 8 {
-            app.swipeUp()
-            tries += 1
-        }
-        app.buttons["rules.plan"].tap()
-        XCTAssertTrue(app.staticTexts["plan.title"].waitForExistence(timeout: 20))
+        finishOnboarding(app)
     }
 
     @MainActor

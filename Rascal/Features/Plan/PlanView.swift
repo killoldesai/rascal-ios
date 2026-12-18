@@ -11,6 +11,8 @@ struct PlanView: View {
     var onGrocery: () -> Void
     var onOpen: (Int) -> Void
     @State private var swapTarget: SwapTarget?
+    /// The first plan after onboarding counts up from $0 once; every other time the numbers are simply there.
+    @State private var revealed = false
 
     private let days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
@@ -68,6 +70,15 @@ struct PlanView: View {
         .sheet(item: $swapTarget) { target in
             SwapSheet(index: target.id)
         }
+        .onAppear {
+            guard store.justPlanned else { return }
+            if animated {
+                withAnimation(.easeOut(duration: 1.0).delay(0.2)) { revealed = true; store.justPlanned = false }
+            } else {
+                revealed = true
+                store.justPlanned = false
+            }
+        }
         .onDisappear { store.clearSwapUndo() }
     }
 
@@ -108,8 +119,10 @@ struct PlanView: View {
     private func summary(_ plan: Plan) -> some View {
         let meter = BudgetMeter(low: plan.weekLow, mid: plan.weekMid, high: plan.weekHigh, budget: plan.budget)
         return VStack(spacing: 2) {
-            Text("$\(Int(plan.weekLow.rounded()))–$\(Int(plan.weekHigh.rounded()))")
+            let holdBack = store.justPlanned && !revealed
+            Text("$\(holdBack ? 0 : Int(plan.weekLow.rounded()))–$\(holdBack ? 0 : Int(plan.weekHigh.rounded()))")
                 .font(.rascal(40))
+                .contentTransition(.numericText())
                 .accessibilityIdentifier("plan.cost")
             if let meter {
                 BudgetMeterView(meter: meter, budget: plan.budget ?? 0, animated: animated)
